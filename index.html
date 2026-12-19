@@ -1,0 +1,773 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Nihongo-polku</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Japanin alkeiden itseopiskelusivu suomeksi: 14 päivän ohjelma, jossa on päiväkohtaiset oppitunnit, kanji- ja sanakortit välistetyllä toistolla, monivalintaharjoitukset, taulukot ja N5-kanjien hakemisto, jossa on on- ja kun-lukutavat, esimerkkisanat, muistisäännöt ja ryhmät samannäköisille kanjeille. Käyttäjä merkitsee tehtävät tehdyiksi ja edistyminen tallentuu. Muistuttaa Anki-korttisovellusta ja Genki-oppikirjan alkua.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column. A row of 14 stones (the "polku") sits on top; each stone opens one day. Boldness goes into the large serif kanji on the cards. */
+:root{
+  --bg:#EDF0F5; --surface:#FBFCFE; --ink:#14203A; --muted:#566280; --line:#D3DAE6;
+  --accent:#2B4BA0; --accent-ink:#FFFFFF; --accent-soft:#DCE4F6;
+  --good:#1F7A4D; --good-soft:#DDF0E6; --bad:#B5362B; --bad-soft:#F8E1DE;
+  --ui:'Inter','Noto Sans JP',system-ui,sans-serif;
+  --jp:'Noto Sans JP','Inter',sans-serif;
+  --kanji:'Noto Serif JP','Noto Sans JP',serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1424; --surface:#161E33; --ink:#E6EBF6; --muted:#93A0BD; --line:#28324D;
+    --accent:#8EA6F0; --accent-ink:#0E1424; --accent-soft:#222E52;
+    --good:#6FD1A0; --good-soft:#163527; --bad:#F08A7E; --bad-soft:#3B1D1A; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1424; --surface:#161E33; --ink:#E6EBF6; --muted:#93A0BD; --line:#28324D;
+  --accent:#8EA6F0; --accent-ink:#0E1424; --accent-soft:#222E52;
+  --good:#6FD1A0; --good-soft:#163527; --bad:#F08A7E; --bad-soft:#3B1D1A; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.6;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px;min-width:0}
+h1,h2,h3,h4{margin:0;line-height:1.25;text-wrap:balance}
+h1{font-size:1.65rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.25rem;font-weight:650}
+h4{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:18px 0 6px}
+p{margin:0 0 .7em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.top p{margin:2px 0 0;color:var(--muted)}
+.stats{display:flex;gap:18px;font-variant-numeric:tabular-nums}
+.stat b{display:block;font-size:1.3rem;line-height:1.1}
+.stat span{font-size:.75rem;color:var(--muted)}
+.path{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:thin;position:relative}
+.stone{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);
+  font-weight:600;font-variant-numeric:tabular-nums;display:grid;place-items:center}
+.stone.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.stone.part{border-color:var(--accent);color:var(--accent)}
+.stone.sel{box-shadow:0 0 0 3px var(--accent-soft);border-color:var(--accent)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{background:none;border:0;padding:10px 12px;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.meta{color:var(--muted);font-size:.85rem;display:flex;gap:14px;flex-wrap:wrap}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.task{display:flex;gap:12px;min-width:0}
+.mark{flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.8rem;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.task.ok .mark{background:var(--good);border-color:var(--good);color:var(--surface)}
+.task .body{flex:1;min-width:0}
+.task h3{font-size:1rem;font-weight:600;margin-bottom:4px}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:9px 16px;font-weight:600}
+.btn.alt{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.quiet{background:var(--accent-soft);color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lesson{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}
+.lesson ul{margin:0 0 .8em;padding-left:1.2em}
+.lesson li{margin-bottom:.3em}
+.ex{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4px 14px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.ex .jp{font-family:var(--jp);font-size:1.05rem;font-weight:500}
+.ex .fi{color:var(--muted)}
+@media (max-width:480px){.ex{grid-template-columns:1fr}}
+.note{background:var(--accent-soft);border-radius:6px;padding:10px 12px;margin:10px 0;font-size:.92rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.kchip{font-family:var(--kanji);font-weight:700;font-size:1.7rem;line-height:1;width:48px;height:48px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;background:var(--bg)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.jp,.jp{font-family:var(--jp)}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:.85rem}
+.qtext{font-size:1.2rem;font-weight:600;margin:16px 0}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:11px 14px;font-family:var(--jp);font-size:1.02rem}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt.right{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.expl{margin-top:14px;padding:12px;border-radius:6px;background:var(--accent-soft)}
+.big{font-size:2.4rem;font-weight:700;font-variant-numeric:tabular-nums}
+.card{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:12px}
+.card .kanji{font-family:var(--kanji);font-weight:700;font-size:6rem;line-height:1.05}
+.card .front{font-family:var(--jp);font-size:1.7rem;font-weight:500;overflow-wrap:anywhere}
+.card .back{color:var(--muted);display:flex;flex-direction:column;gap:3px;font-size:1.02rem}
+.card .back span:first-child{color:var(--ink);font-weight:600;font-size:1.15rem}
+.boxes{display:flex;gap:6px;align-items:flex-end;height:70px}
+.boxes div{flex:1;background:var(--accent-soft);border-radius:4px 4px 0 0;display:flex;align-items:flex-start;justify-content:center;font-size:.75rem;color:var(--accent);min-height:4px;font-variant-numeric:tabular-nums}
+.small{font-size:.85rem;color:var(--muted)}
+.score-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.score{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.score b{display:block}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.ktile{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.ktile b{font-family:var(--kanji);font-size:1.9rem;line-height:1.1;font-weight:700}
+.ktile span{font-size:.7rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ktile.known{background:var(--good-soft);border-color:var(--good)}
+.ktile.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:.85rem}
+.fchip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+input[type=search]{width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.kread{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.kbig{font-family:var(--kanji);font-weight:700;font-size:5.2rem;line-height:1;flex:0 0 auto}
+.rd{font-family:var(--jp);font-size:1.15rem;font-weight:500;margin-bottom:4px}
+a.btn{display:inline-block;text-decoration:none}
+.glyphs{display:flex;gap:6px;flex-wrap:wrap}
+.glyph{font-family:var(--kanji);font-weight:700;font-size:1.6rem;line-height:1;min-width:44px;height:44px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);display:grid;place-items:center;color:var(--ink)}
+button.glyph{cursor:pointer}
+.glyph.off{color:var(--muted);border-style:dashed}
+.parts{font-family:var(--kanji);font-weight:700;font-size:1.3rem;margin-bottom:2px}
+details.panel summary{cursor:pointer;font-weight:600}
+ul.how{margin:0;padding-left:1.2em}
+ul.how li{margin-bottom:.25em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+"use strict";
+const E=(a,b)=>'<div class="ex"><span class="jp">'+a+'</span><span class="fi">'+b+'</span></div>';
+const Q=(q,a,w,e)=>({q:q,a:a,w:w,e:e});
+const K=(f,b)=>({f:f,b:b,k:'kanji'});
+const C=(f,b)=>({f:f,b:b,k:'word'});
+
+const DAYS=[
+{n:1,title:'Pitkät vokaalit, pieni っ ja yhdistelmämerkit',goal:'Hiragana-aukkojen paikkaus: ääntäminen ratkaisee sanan merkityksen.',kanji:['日','月'],
+lesson:'<h4>Pitkät vokaalit</h4><p>Pitkä vokaali kestää kaksi tahtia ja muuttaa sanan merkityksen. Hiraganassa pidennys kirjoitetaan lisäämällä vokaali:</p><ul><li>a-pidennys: lisää あ</li><li>i-pidennys: lisää い</li><li>u-pidennys: lisää う</li><li>e-pidennys: yleensä lisää い</li><li>o-pidennys: yleensä lisää う</li></ul>'+E('おかあさん','okaasan, äiti (toisen)')+E('おじいさん','ojiisan, isoisä')+E('くうき','kuuki, ilma')+E('せんせい','sensee, opettaja')+E('ありがとう','arigatoo, kiitos')+'<div class="note">Muutama sana kirjoitetaan oo = おお, kuten おおきい (iso) ja とおい (kaukana). Ne kannattaa opetella sanoina. Katakanassa pidennys on viiva ー.</div><h4>Pareja, jotka erottuvat vain pituudesta</h4>'+E('おばさん / おばあさん','täti / isoäiti')+E('おじさん / おじいさん','setä / isoisä')+E('ビル / ビール','rakennus / olut')+'<h4>Pieni っ</h4><p>Pieni っ tuplaa seuraavan konsonantin. Sanan sisällä on pieni tauko ennen tuplakonsonanttia, kuten suomen sanoissa "kukka" tai "kisa".</p>'+E('きって','kitte, postimerkki')+E('がっこう','gakkou, koulu')+E('ざっし','zasshi, lehti')+E('にっき','nikki, päiväkirja')+'<h4>Yhdistelmämerkit (yōon)</h4><p>Pieni ゃ ゅ ょ liittyy edeltävään merkkiin yhdeksi tavuksi: きゃ kya, しゃ sha, ちゅ chu, じょ jo, りょ ryo. Vertaa: きゃ (kya) ja きや (kiya) ovat eri asioita.</p>'+E('きょう','kyou, tänään')+E('しゃしん','shashin, valokuva')+E('りょこう','ryokou, matka')+E('びょういん','byouin, sairaala')+E('ちょっと','chotto, hetki / vähän')+'<div class="note">Lue jokainen esimerkki ääneen. Tee tämä ennen kuin siirryt harjoitukseen.</div>',
+cards:[K('日','päivä, aurinko · にち / ひ · 日本 にほん = Japani'),K('月','kuu, kuukausi · げつ / つき · 月曜日 げつようび = maanantai'),C('おばあさん','isoäiti · おばさん = täti'),C('おじいさん','isoisä · おじさん = setä'),C('ビール','olut · ビル = rakennus'),C('がっこう','koulu'),C('きょう','tänään'),C('ありがとう','kiitos')],
+quiz:[Q('Mikä tarkoittaa isoisää?','おじいさん',['おじさん','おにいさん','おとうさん'],'おじいさん (ojiisan) on isoisä. おじさん on setä.'),Q('Miten luetaan がっこう (koulu)?','gakkou',['gakou','gakkoku','gaggou'],'Pieni っ tuplaa seuraavan konsonantin: gak-kou.'),Q('Miten luetaan きょう (tänään)?','kyou',['kiyou','kyo','kiyo'],'きょ on yksi tavu (kyo). Perään tulee う, joten ääntö on kyoo.'),Q('Mitä tarkoittaa ビール?','olut',['rakennus','kahvi','vesi'],'ビール (biiru) on olut. Lyhyt ビル (biru) on rakennus.'),Q('Miten luetaan にっき (päiväkirja)?','nikki',['niki','nitsuki','nikii'],'Pieni っ tuplaa k:n.'),Q('Mikä kanji tarkoittaa aurinkoa ja päivää?','日',['月','火','水'],'日 on aurinko ja päivä. 月 on kuu.'),Q('Mitä 月 tarkoittaa?','kuu, kuukausi',['aurinko','tuli','vesi'],'月 (tsuki, getsu) on kuu ja kuukausi.')],
+listen:'Toista ääneen ビル / ビール ja おばさん / おばあさん, kunnes ero tuntuu selvältä. Kuuntele sitten 5 min japanin ääntämisvideota (esim. Japanese Ammo with Misa).'},
+
+{n:2,title:'Itsensä esittely: は ja です',goal:'Osaat esitellä itsesi ja vastata kyllä/ei-kysymyksiin.',kanji:['火','水'],
+lesson:'<h4>Perusrakenne</h4><p>Aihe は substantiivi です. Partikkeli は kirjoitetaan "ha" mutta ääntyy <b>wa</b>. です on kohtelias loppu ja vastaa suunnilleen sanaa "on". Kysymys tehdään lisäämällä lauseen loppuun か, kysymysmerkkiä ei tarvita.</p>'+E('わたしは がくせいです。','Olen opiskelija.')+E('わたしは せんせいじゃありません。','En ole opettaja.')+E('たなかさんは にほんじんですか。','Onko Tanaka japanilainen?')+E('はい、そうです。','Kyllä, niin on.')+E('いいえ、ちがいます。','Ei, ei ole.')+E('わたしも がくせいです。','Minäkin olen opiskelija.')+'<div class="note">も (myös) korvaa は. Kielteinen じゃありません on puhekielinen, ではありません kirjallisempi. Liitä さん toisen nimen perään, älä omaan nimeesi.</div><h4>Esittelyn runko</h4>'+E('はじめまして。','Hauska tutustua.')+E('わたしは ___ です。','Olen ___.')+E('フィンランドから きました。','Tulen Suomesta.')+E('どうぞ よろしく おねがいします。','Ystävällisin terveisin (esittelyn loppuun).')+'<p>Kirjoita oma esittelysi paperille hiraganalla ja sano se ääneen kolme kertaa.</p>',
+cards:[K('火','tuli · か / ひ · 火曜日 かようび = tiistai'),K('水','vesi · すい / みず · 水 みず = vesi, 水曜日 すいようび = keskiviikko'),C('はじめまして','Hauska tutustua (ensitapaamisella)'),C('どうぞ よろしく おねがいします','Esittelyn päätös: "kiitos jo etukäteen yhteistyöstä"'),C('わたしは ___ です','Olen ___.'),C('フィンランドから きました','Tulen Suomesta.'),C('はい / いいえ','kyllä / ei'),C('〜じゃありません','ei ole ~, en ole ~')],
+quiz:[Q('Miten は luetaan lauseessa わたしは がくせいです?','wa',['ha','ba','pa'],'Aihetta merkitsevä は luetaan wa.'),Q('Mikä lause tarkoittaa "En ole opettaja"?','わたしは せんせいじゃありません。',['わたしは せんせいじゃないます。','わたしは せんせいません。','わたしを せんせいじゃありません。'],'Substantiivin kielteinen muoto on じゃありません.'),Q('Miten kysyt "Oletko opiskelija?"','がくせいですか。',['がくせいですが。','がくせいですは。','がくせいか です。'],'Kysymys syntyy lisäämällä か lauseen loppuun.'),Q('Milloin sanotaan はじめまして?','Tavattaessa ensimmäistä kertaa',['Aamulla','Lähtiessä','Ruokailun jälkeen'],'はじめまして on ensitapaamisen tervehdys.'),Q('Mikä lause tarkoittaa "Minäkin olen opiskelija"?','わたしも がくせいです。',['わたしは がくせいも です。','わたしの がくせいです。','わたしに がくせいです。'],'も korvaa は ja tarkoittaa "myös".'),Q('Mitä 水 tarkoittaa?','vesi',['tuli','puu','kuu'],'水 (mizu, sui) on vesi. 火 on tuli.')],
+listen:'Sano esittelysi ääneen ja äänitä se puhelimella. Kuuntele omaa ääntämistäsi. Lisäksi 5–10 min alkeistason kuuntelua.'},
+
+{n:3,title:'これ・それ・あれ ja の',goal:'Osaat kysyä ja kertoa, mikä jokin on ja kenen se on.',kanji:['木','金','土'],
+lesson:'<h4>Osoitesanat</h4><ul><li><b>これ</b> tämä (lähellä minua)</li><li><b>それ</b> tuo (lähellä sinua)</li><li><b>あれ</b> tuo (kaukana kummastakin)</li><li><b>この / その / あの</b> + substantiivi: tämä kirja, tuo kirja</li><li><b>なん</b> mikä, <b>だれ</b> kuka</li></ul>'+E('これは ほんです。','Tämä on kirja.')+E('それは なんですか。','Mikä tuo on?')+E('あれは わたしの くるまです。','Tuo on minun autoni.')+E('この ほんは だれのですか。','Kenen tämä kirja on?')+'<h4>の kuten suomen -n</h4><p>の yhdistää kaksi substantiivia, ja edellinen kuvaa jälkimmäistä. Se toimii kuten omistusmuoto tai määrite.</p>'+E('わたしの ほん','minun kirjani')+E('にほんごの せんせい','japanin opettaja')+E('たなかさんの でんわ','Tanakan puhelin')+'<h4>Sanasto</h4><p class="jp">ほん kirja · えんぴつ lyijykynä · かばん laukku · くるま auto · でんわ puhelin · とけい kello</p><div class="note">Suomessa sana tulee omistajan muotoon (Tanakan puhelin). Japanissa omistaja pysyy samana ja の tulee perään.</div>',
+cards:[K('木','puu · もく / き · 木曜日 もくようび = torstai'),K('金','kulta, raha · きん / かね · 金曜日 きんようび = perjantai, お金 おかね = raha'),K('土','maa · ど / つち · 土曜日 どようび = lauantai'),C('これ / それ / あれ','tämä (lähellä minua) / tuo (lähellä sinua) / tuo (kaukana)'),C('なん / だれ','mikä / kuka'),C('〜の','omistus: わたしの ほん = minun kirjani'),C('ほん','kirja'),C('くるま','auto')],
+quiz:[Q('Mitä あれ tarkoittaa?','tuo (kaukana kummastakin)',['tämä','tuo (lähellä sinua)','mikä'],'あれ viittaa asiaan, joka on kaukana sekä sinusta että puhekumppanista.'),Q('Mikä lause tarkoittaa "Tuo (luonasi) on minun kirjani"?','それは わたしの ほんです。',['それは ほんの わたしです。','それを わたしの ほんです。','それは わたしが ほんです。'],'Omistaja + の + omistettava: わたしの ほん.'),Q('Mitä あの ひとは だれですか tarkoittaa?','Kuka tuo henkilö on?',['Missä tuo henkilö on?','Mikä tuo on?','Paljonko tuo maksaa?'],'あの ひと on "tuo henkilö", だれ on "kuka".'),Q('Miten sanot "Tanakan puhelin"?','たなかさんの でんわ',['たなかさんは でんわ','たなかさんを でんわ','でんわの たなかさん'],'の tulee omistajan perään. Päinvastaisessa järjestyksessä merkitys kääntyy.'),Q('Mitä 木 tarkoittaa?','puu',['tuli','maa','vesi'],'木 (ki, moku) on puu.'),Q('Mitä 金 tarkoittaa?','kulta, raha',['puu','maa','vesi'],'金 (kin, kane) on kulta ja raha. 金曜日 on perjantai.'),Q('Mitä 土 tarkoittaa?','maa',['kuu','puu','tuli'],'土 (do, tsuchi) on maa. 土曜日 on lauantai.')],
+listen:'Poimi kotoasi 5 esinettä ja sano ne japaniksi muodossa これは ___ です。 Aja sitten viikonpäivien nimet läpi ääneen.'},
+
+{n:4,title:'Verbit: -masu-muoto',goal:'Osaat sanoa, mitä teet ja mitä et tee.',kanji:['一','二','三'],
+lesson:'<h4>Verbi tulee lauseen loppuun</h4><p>Japanissa ei ole erillistä futuuria: たべます tarkoittaa sekä "syön" että "tulen syömään". Kielteinen muoto päättyy -masen.</p>'+E('たべます / たべません','syön / en syö')+E('のみます / のみません','juon / en juo')+E('いきます / いきません','menen / en mene')+'<h4>Perusverbit</h4><p class="jp">たべます syödä · のみます juoda · みます katsoa · ききます kuunnella · よみます lukea · かきます kirjoittaa · いきます mennä · きます tulla · かえります palata kotiin · します tehdä · ねます mennä nukkumaan · おきます nousta ylös</p>'+E('まいあさ コーヒーを のみます。','Juon joka aamu kahvia.')+E('にほんごを べんきょうします。','Opiskelen japania.')+E('テレビを みません。','En katso televisiota.')+E('ごはんを たべます。','Syön ruokaa.')+'<div class="note">Opettele verbit pareina "kohde を verbi" (ほんを よみます). Silloin partikkeli tarttuu muistiin automaattisesti.</div>',
+cards:[K('一','yksi · いち · 一つ ひとつ'),K('二','kaksi · に'),K('三','kolme · さん'),C('たべます','syödä (syön)'),C('のみます','juoda (juon)'),C('いきます','mennä (menen)'),C('みます','katsoa, nähdä'),C('よみます','lukea')],
+quiz:[Q('Mitä たべます tarkoittaa?','syön',['en syö','söin','haluan syödä'],'-masu on myönteinen nykyaika.'),Q('Miten sanot "en mene"?','いきません',['いきます','いきました','いかます'],'-masen on kielteinen -masu-muoto.'),Q('Mitä ききます tarkoittaa?','kuuntelen',['katson','luen','kirjoitan'],'ききます on kuunnella (myös kysyä).'),Q('Miten sanot "Luen kirjaa"?','ほんを よみます。',['ほんを よみません。','ほんを みます。','ほんを かきます。'],'よむ = lukea, みる = katsoa, かく = kirjoittaa.'),Q('Miten sanot "Juon vettä"?','みずを のみます。',['みずを たべます。','みずを のみません。','のみます みずを。'],'Verbi tulee viimeiseksi, vesi saa を-partikkelin.'),Q('Mikä luku on 三?','3',['1','2','4'],'一 = 1, 二 = 2, 三 = 3.'),Q('Mikä luku on 二?','2',['1','3','4'],'二 (ni) on kaksi.')],
+listen:'Sano 5 verbiä parina ja kielteisenä (たべます / たべません). Lopuksi 5–10 min alkeistason kuuntelua.'},
+
+{n:5,title:'Partikkelit を, に, で ja へ',goal:'Partikkelit osoittavat sanan tehtävän, kuten suomen sijapäätteet.',kanji:['四','五','六'],
+lesson:'<h4>Nopea muistisääntö</h4><ul><li><b>を</b> (ääntyy o): Mitä? Kohde. ごはんを たべます.</li><li><b>に</b>: Mihin? Mihin aikaan? がっこうに いきます. 7じに おきます.</li><li><b>で</b>: Missä tapahtuu / millä välineellä? としょかんで. バスで.</li><li><b>へ</b> (ääntyy e): suunta, melkein sama kuin に: がっこうへ いきます.</li></ul>'+E('パンを たべます。','Syön leipää.')+E('バスで がっこうに いきます。','Menen bussilla kouluun.')+E('としょかんで ほんを よみます。','Luen kirjaa kirjastossa.')+E('7じに おきます。','Nousen kello 7.')+'<div class="note">Partikkelit tulevat sanan perään, ja siksi ne muistuttavat suomen sijapäätteitä: bussi<b>lla</b> = バス<b>で</b>, kouluun = がっこう<b>に</b>. Yleinen virhe on käyttää で liikkumisverbin kohteessa: Japanissa sanotaan がっこう<b>に</b> いきます, ei で.</div>',
+cards:[K('四','neljä · し / よん / よ · 四時 よじ = kello neljä'),K('五','viisi · ご'),K('六','kuusi · ろく'),C('を','kohde (ääntyy o): パンを たべます'),C('に','aika tai määränpää: 7じに / がっこうに'),C('で','paikka, jossa tekeminen tapahtuu, tai väline: バスで / としょかんで'),C('へ','suunta (ääntyy e): がっこうへ いきます'),C('の','omistus: わたしの ほん')],
+quiz:[Q('バス＿＿ いきます。(Menen bussilla.)','で',['を','に','の'],'で ilmaisee välineen.'),Q('としょかん＿＿ ほんを よみます。(Luen kirjaa kirjastossa.)','で',['に','を','の'],'で kertoo paikan, jossa toiminta tapahtuu.'),Q('7じ＿＿ おきます。(Nousen kello 7.)','に',['で','を','の'],'Tarkka kellonaika saa に.'),Q('パン＿＿ たべます。(Syön leipää.)','を',['に','で','の'],'を merkitsee kohteen.'),Q('がっこう＿＿ いきます。(Menen kouluun.)','に',['で','を','の'],'Määränpää saa に.'),Q('Miten suuntaa ilmaiseva へ luetaan?','e',['he','ha','wa'],'へ luetaan e, kun se on partikkeli.'),Q('Mikä luku on 六?','6',['4','5','7'],'六 (roku) on kuusi.')],
+listen:'Muodosta 5 lausetta mallilla [paikka]で [kohde]を [verbi]. Sano ne ääneen ja huomaa, kuinka partikkelit kuulostavat.'},
+
+{n:6,title:'Lauseen kokoaminen ja aikasanat',goal:'Yhdistät aiheen, ajan, paikan, kohteen ja verbin yhdeksi lauseeksi.',kanji:['七','八','九','十'],
+lesson:'<h4>Lauseen järjestys</h4><p><b>Aihe は</b> + <b>aika</b> + <b>paikka で</b> + <b>kohde を</b> + <b>verbi</b></p>'+E('わたしは あした としょかんで ほんを よみます。','Luen huomenna kirjaa kirjastossa.')+E('まいにち にほんごを べんきょうします。','Opiskelen japania joka päivä.')+E('ともだちと カフェで コーヒーを のみます。','Juon kahvia kahvilassa ystävän kanssa.')+'<h4>Aikasanat</h4><p class="jp">きょう tänään · あした huomenna · きのう eilen · まいにち joka päivä · まいあさ joka aamu · まいばん joka ilta</p><h4>Uusi partikkeli と</h4><p>と tarkoittaa "kanssa" ja tulee ihmisen perään: ともだち<b>と</b>.</p><div class="note">Verbi on aina viimeisenä, mutta muut osat voivat vaihtaa paikkaa, kunhan partikkelit pysyvät sanojen perässä. Harjoitus: kirjoita 5 omaa lausetta tällä rungolla.</div>',
+cards:[K('七','seitsemän · しち / なな'),K('八','kahdeksan · はち'),K('九','yhdeksän · きゅう / く'),K('十','kymmenen · じゅう'),C('きのう','eilen'),C('あした','huomenna'),C('まいにち','joka päivä'),C('と','kanssa: ともだちと')],
+quiz:[Q('Miten sanot "Menen huomenna kouluun"?','あした がっこうに いきます。',['あした がっこうを いきます。','あした がっこうで いきます。','あした がっこうの いきます。'],'Määränpää saa に.'),Q('Mitä きのう tarkoittaa?','eilen',['huomenna','tänään','joka päivä'],'きのう on eilen, あした on huomenna.'),Q('Mitä まいあさ tarkoittaa?','joka aamu',['joka ilta','huomenna','tänään'],'まい- tarkoittaa "joka".'),Q('Miten sanot "Syön ravintolassa lounasta"?','レストランで ひるごはんを たべます。',['レストランを ひるごはんで たべます。','ひるごはんで レストランを たべます。','たべます レストランで ひるごはんを。'],'Paikka で, kohde を, verbi viimeisenä.'),Q('Mikä luku on 八?','8',['6','7','9'],'八 (hachi) on kahdeksan.'),Q('Mikä luku on 十?','10',['1','5','100'],'十 (juu) on kymmenen.'),Q('Mitä と tarkoittaa lauseessa ともだちと のみます?','kanssa',['ja kohde','missä','mihin'],'と = kanssa. Juon ystävän kanssa.')],
+listen:'Sano 3 lausetta, joissa on aika, paikka ja kohde. Lopuksi 5–10 min kuuntelua.'},
+
+{n:7,title:'Kertausviikko ja mini-testi',goal:'Viikon asioiden tarkistus: hiragana, esittely, verbit ja partikkelit.',kanji:['人'],
+lesson:'<h4>Viikon tarkistuslista</h4><ul><li>Osaan lukea hiraganan ja erotan pitkät vokaalit ja っ:n.</li><li>Osaan esitellä itseni.</li><li>Osaan sanoa 10 verbiä -masu-muodossa.</li><li>Tiedän, milloin käytän を, に ja で.</li><li>Tunnistan 17 kanjia: 日月火水木金土 ja 一〜十.</li></ul><h4>Uusi kanji 人</h4>'+E('人','ひと (ihminen), じん (-lainen)')+E('日本人','にほんじん, japanilainen')+E('フィンランドじん','suomalainen')+'<div class="note">Mini-testi on tänään arvottu kysymyssarja päiviltä 1–6. Jos tulos jää alle 70 %, tee päivien 4–6 harjoitukset uudelleen ennen jatkamista.</div>',
+cards:[K('人','ihminen · ひと / じん · 日本人 にほんじん = japanilainen'),C('フィンランドじん','suomalainen'),C('にほんじん','japanilainen')],
+quiz:[Q('Mitä 人 tarkoittaa?','ihminen',['suuri','koulu','kirja'],'人 (hito, jin) on ihminen.'),Q('Mitä 日本人 tarkoittaa?','japanilainen',['Japani','japani (kieli)','opiskelija'],'日本 = Japani, 人 = ihminen.')],pool:{days:[1,2,3,4,5,6],n:10},
+listen:'Äänitä itsesi esittelemässä ja kertomassa, mitä teet joka päivä. Kuuntele ja korjaa ääntämistä.'},
+
+{n:8,title:'Mennyt aika ja arkiset fraasit',goal:'Osaat kertoa, mitä teit ja mitä et tehnyt.',kanji:['学','生','先'],
+lesson:'<h4>-mashita ja -masen deshita</h4><table><tr><th></th><th>Myönteinen</th><th>Kielteinen</th></tr><tr><td>Nykyaika</td><td class="jp">たべます</td><td class="jp">たべません</td></tr><tr><td>Mennyt</td><td class="jp">たべました</td><td class="jp">たべませんでした</td></tr></table>'+E('きのう えいがを みました。','Katsoin eilen elokuvan.')+E('けさ なにも たべませんでした。','En syönyt mitään tänä aamuna.')+E('せんしゅう にほんごを べんきょうしました。','Opiskelin viime viikolla japania.')+'<h4>Fraasit, jotka tulevat pareina</h4>'+E('ただいま / おかえりなさい','Olen kotona / Tervetuloa kotiin')+E('いってきます / いってらっしゃい','Lähden (ja palaan) / Hyvää matkaa')+E('いただきます / ごちそうさまでした','Ennen ruokaa / Ruoan jälkeen')+'<div class="note">Muista, kuka sanoo ensin: kotiin tuleva sanoo ただいま, kotona olijat vastaavat おかえりなさい.</div>',
+cards:[K('学','opiskelu · がく · 学生 がくせい = opiskelija'),K('生','elämä, syntyä · せい · 先生 せんせい = opettaja'),K('先','aiempi, edellinen · せん · 先生 せんせい = opettaja, 先月 せんげつ = viime kuu'),C('たべました','söin'),C('たべませんでした','en syönyt'),C('ただいま','Olen kotona (kotiin tullessa) → おかえりなさい'),C('いってきます','Lähden (lähtiessä) → いってらっしゃい'),C('いただきます / ごちそうさまでした','ennen ruokaa / ruoan jälkeen')],
+quiz:[Q('Mitä のみました tarkoittaa?','join',['juon','en juo','en joi'],'-mashita on mennyt aika.'),Q('Miten sanot "En mennyt eilen"?','きのう いきませんでした。',['きのう いきませんした。','きのう いきましたません。','きのう いきますでした。'],'Kielteinen mennyt aika: -masen deshita.'),Q('Mitä vastataan ただいま-tervehdykseen?','おかえりなさい',['いってらっしゃい','いただきます','ごちそうさまでした'],'Kotona olijat vastaavat おかえりなさい.'),Q('Lähdet kotoa ja sanot いってきます. Mitä sinulle vastataan?','いってらっしゃい',['おかえりなさい','ただいま','いただきます'],'いってきます → いってらっしゃい.'),Q('Miten sanot "Katsoin eilen elokuvan"?','きのう えいがを みました。',['きのう えいがを みます。','きのう えいがを みません。','きのう えいがが みました。'],'Kohde を, verbi mennessä aikamuodossa.'),Q('Mitä 先生 tarkoittaa?','opettaja',['opiskelija','lääkäri','ystävä'],'先生 (sensei) on opettaja.'),Q('Milloin sanotaan ごちそうさまでした?','ruoan jälkeen',['ennen ruokaa','kotoa lähtiessä','kotiin tullessa'],'ごちそうさまでした sanotaan syömisen päätteeksi.')],
+listen:'Kerro ääneen viisi asiaa, jotka teit eilen. Muodosta sekä myönteisiä että kielteisiä lauseita.'},
+
+{n:9,title:'i-adjektiivit',goal:'Osaat kuvailla asioita ja kieltää adjektiivin.',kanji:['大','小','本'],
+lesson:'<h4>i-adjektiivit</h4><p>Perusmuoto päättyy -i. Adjektiivi tulee substantiivin eteen ilman erillistä partikkelia.</p><p class="jp">おおきい iso · ちいさい pieni · たかい kallis / korkea · やすい halpa · おいしい herkullinen · たのしい hauska · おもしろい kiinnostava · あたらしい uusi · ふるい vanha · あつい kuuma · さむい kylmä</p>'+E('おおきい いぬ','iso koira')+E('この ラーメンは おいしいです。','Tämä ramen on herkullista.')+E('この かばんは たかくないです。','Tämä laukku ei ole kallis.')+E('いい てんきです。','Sää on hyvä.')+'<h4>Kielteinen: -i vaihtuu muotoon -kunai</h4><p>おおきい → おおきくないです. Poikkeus: いい (hyvä) → <b>よくないです</b>.</p><div class="note">Älä lisää です adjektiivin perään silloin, kun se on substantiivin edessä: おいしい ラーメン, ei おいしいです ラーメン.</div>',
+cards:[K('大','suuri · だい / おお(きい) · 大学 だいがく = yliopisto'),K('小','pieni · しょう / ちい(さい)'),K('本','kirja, alkuperä · ほん / もと · 日本 にほん = Japani'),C('おおきい','iso'),C('ちいさい','pieni'),C('たかい','kallis, korkea'),C('やすい','halpa'),C('おいしい','herkullinen')],
+quiz:[Q('Miten sanot "ei ole kallis"?','たかくないです。',['たかいくないです。','たかじゃないです。','たかいません。'],'-i vaihtuu muotoon -ku nai.'),Q('Mitä おいしい tarkoittaa?','herkullinen',['kallis','kylmä','vaikea'],'おいしい (oishii) on herkullinen.'),Q('Miten sanot "iso koira"?','おおきい いぬ',['おおきいな いぬ','おおきく いぬ','おおきいの いぬ'],'i-adjektiivi tulee sellaisenaan substantiivin eteen.'),Q('Miten sanot "ei ole hyvä"?','よくないです。',['いくないです。','いいくないです。','よいないです。'],'いい taipuu muotoon よくない.'),Q('Mikä kanji tarkoittaa "pieni"?','小',['大','本','人'],'小 on pieni, 大 on suuri.'),Q('Mitä 本 tarkoittaa?','kirja',['puu','päivä','ihminen'],'本 (hon) on kirja ja juuri.'),Q('Mitä あつい tarkoittaa?','kuuma',['kylmä','kallis','halpa'],'あつい on kuuma.')],
+listen:'Kuvaile ympäristöäsi viidellä adjektiivilla (esim. この へやは さむいです).'},
+
+{n:10,title:'Adjektiivin mennyt aika ja na-adjektiivit',goal:'Korjaa tyypillinen virhe おいしいでした → おいしかったです.',kanji:['山','川'],
+lesson:'<h4>i-adjektiivin mennyt aika</h4><table><tr><th></th><th>Myönteinen</th><th>Kielteinen</th></tr><tr><td>Nykyaika</td><td class="jp">おいしいです</td><td class="jp">おいしくないです</td></tr><tr><td>Mennyt</td><td class="jp">おいしかったです</td><td class="jp">おいしくなかったです</td></tr></table><div class="note"><b>Väärin:</b> おいしいでした. i-adjektiivi taipuu itse: -i → -katta. いい → よかったです.</div>'+E('きのうは さむかったです。','Eilen oli kylmä.')+E('えいがは おもしろくなかったです。','Elokuva ei ollut kiinnostava.')+'<h4>na-adjektiivit</h4><p class="jp">すき pitää · きれい kaunis, siisti · しずか hiljainen · げんき terve, pirteä · ゆうめい kuuluisa</p>'+E('わたしは ラーメンが すきです。','Pidän ramenista.')+E('きれいな まちです。','Kaunis kaupunki.')+E('ここは しずかじゃありません。','Täällä ei ole hiljaista.')+'<div class="note">すき käyttää が-partikkelia: コーヒー<b>が</b> すきです. Substantiivin edessä na-adjektiivi saa な. きれい ja げんき päättyvät -i-ääneen, mutta ovat na-adjektiiveja.</div>',
+cards:[K('山','vuori · さん / やま'),K('川','joki · せん / かわ'),C('〜かったです','oli ~: おいしかったです'),C('〜くなかったです','ei ollut ~: おいしくなかったです'),C('すき','pitää: コーヒーが すきです'),C('きれい','kaunis, siisti (na-adjektiivi)'),C('しずか','hiljainen (na-adjektiivi)'),C('げんき','pirteä, terve (na-adjektiivi)')],
+quiz:[Q('Miten sanot "Oli kallis"?','たかかったです。',['たかいでした。','たかくでした。','たかかったでした。'],'-i → -katta + です.'),Q('Miten sanot "Ei ollut hauska" (たのしい)?','たのしくなかったです。',['たのしいじゃなかったです。','たのしくないでした。','たのしかったです。'],'Kielteinen mennyt: -kunakatta + です.'),Q('Mikä on "oli hyvä" (いい)?','よかったです。',['いかったです。','いいかったです。','いいでした。'],'いい on poikkeus: よかった.'),Q('Miten sanot "Pidän kahvista"?','コーヒーが すきです。',['コーヒーを すきです。','コーヒーに すきです。','コーヒーで すきです。'],'すき ottaa が-partikkelin.'),Q('Miten sanot "Ei ole kaunis" (きれい)?','きれいじゃありません。',['きれくないです。','きれいくないです。','きれいませんでした。'],'きれい on na-adjektiivi, joten kielteinen on じゃありません.'),Q('Miten sanot "Eilen oli kylmä"?','きのうは さむかったです。',['きのうは さむいでした。','きのうは さむくでした。','きのうは さむかったでした。'],'さむい → さむかった.'),Q('Mitä 川 tarkoittaa?','joki',['vuori','meri','tuli'],'川 (kawa) on joki, 山 on vuori.')],
+listen:'Kerro kolme asiaa, jotka olivat eilen hyviä tai huonoja (-かったです / -くなかったです).'},
+
+{n:11,title:'Kellonajat ja numerot',goal:'Osaat sanoa kellonajan ja kysyä sitä.',kanji:['年','時','今'],
+lesson:'<h4>Kellonajat: lukusana + じ</h4><table><tr><td class="jp">1じ いちじ</td><td class="jp">2じ にじ</td><td class="jp">3じ さんじ</td></tr><tr><td class="jp"><b>4じ よじ</b></td><td class="jp">5じ ごじ</td><td class="jp">6じ ろくじ</td></tr><tr><td class="jp"><b>7じ しちじ</b></td><td class="jp">8じ はちじ</td><td class="jp"><b>9じ くじ</b></td></tr><tr><td class="jp">10じ じゅうじ</td><td class="jp">11じ じゅういちじ</td><td class="jp">12じ じゅうにじ</td></tr></table><p>4, 7 ja 9 ovat poikkeuksia. Puoli = はん: 7じはん = 7:30. ごぜん = aamupäivä, ごご = iltapäivä/ilta.</p>'+E('いま、なんじですか。','Paljonko kello on nyt?')+E('いま、さんじはんです。','Kello on nyt 3:30.')+E('ごぜん 7じに おきます。','Nousen aamulla seitsemältä.')+E('ごご 9じに ねます。','Menen nukkumaan illalla yhdeksältä.')+E('いちねん','yksi vuosi')+'<div class="note">今日 (きょう, tänään) on erikoislukutapa. Opettele se sanana.</div>',
+cards:[K('年','vuosi · ねん / とし · 一年 いちねん = yksi vuosi'),K('時','aika, kellonaika · じ / とき · 三時 さんじ = kello kolme'),K('今','nyt · いま / こん · 今日 きょう = tänään'),C('なんじ','mitä kello on?'),C('ごぜん / ごご','aamupäivä / iltapäivä'),C('よじ / くじ','4:00 / 9:00 (poikkeukset)'),C('しちじ','7:00'),C('はん','puoli: しちじはん = 7:30')],
+quiz:[Q('Miten sanotaan 4:00?','よじ',['よんじ','しじ','よっじ'],'4 on poikkeus: よじ.'),Q('Miten sanotaan 9:00?','くじ',['きゅうじ','ここのじ','きゅじ'],'9 on poikkeus: くじ.'),Q('Miten sanotaan 7:30?','しちじはん',['しちはんじ','ななじぶん','しちじなか'],'はん = puoli, tulee じ:n perään.'),Q('Mitä なんじですか tarkoittaa?','Paljonko kello on?',['Missä se on?','Mikä päivä tänään on?','Kuka siellä on?'],'なん = mikä/mitä, じ = tunti.'),Q('Mitä ごご tarkoittaa?','iltapäivä / ilta',['aamupäivä','keskiyö','tänään'],'ごぜん = am, ごご = pm.'),Q('Mitä 年 tarkoittaa?','vuosi',['kuu','päivä','aika'],'年 (nen, toshi) on vuosi.'),Q('Mitä 今 tarkoittaa?','nyt',['eilen','huomenna','joka päivä'],'今 (ima) on nyt.')],
+listen:'Kerro ääneen päivärytmisi kellonaikoineen (7じに おきます, ごご 11じに ねます).'},
+
+{n:12,title:'Perhe, asuminen ja あります / います',goal:'Osaat kertoa perheestäsi ja siitä, mitä missäkin on.',kanji:['父','母','子'],
+lesson:'<h4>Oma ja toisen perhe</h4><table><tr><th>Suomeksi</th><th>Oma</th><th>Toisen / puhuttelu</th></tr><tr><td>isä</td><td class="jp">ちち</td><td class="jp">おとうさん</td></tr><tr><td>äiti</td><td class="jp">はは</td><td class="jp">おかあさん</td></tr><tr><td>isoveli</td><td class="jp">あに</td><td class="jp">おにいさん</td></tr><tr><td>isosisko</td><td class="jp">あね</td><td class="jp">おねえさん</td></tr><tr><td>pikkuveli</td><td class="jp">おとうと</td><td class="jp">おとうとさん</td></tr><tr><td>pikkusisko</td><td class="jp">いもうと</td><td class="jp">いもうとさん</td></tr></table>'+E('わたしの ちちは せんせいです。','Isäni on opettaja.')+E('おかあさんは げんきですか。','Voiko äitisi hyvin?')+'<h4>あります ja います</h4><p>います = elävät (ihmiset, eläimet). あります = elottomat. Paikka saa に ja olija が.</p>'+E('ねこが います。','Siellä on kissa.')+E('つくえの うえに ほんが あります。','Pöydän päällä on kirja.')+E('うちは ヘルシンキに あります。','Kotini on Helsingissä.')+E('きょうだいが いますか。','Onko sinulla sisaruksia?')+E('はい、あねが ひとり います。','On, yksi isosisko.')+'<p class="jp">うえ päällä · した alla · なか sisällä · となり vieressä</p>',
+cards:[K('父','isä · ふ / ちち'),K('母','äiti · ぼ / はは'),K('子','lapsi · し / こ'),C('ちち / はは','oma isä / äiti (kun puhut toiselle)'),C('おとうさん / おかあさん','toisen isä / äiti, myös puhuttelu'),C('います','on (elävä)'),C('あります','on (eloton)'),C('うえ','päällä')],
+quiz:[Q('Miten puhut omasta äidistäsi ulkopuoliselle?','はは',['おかあさん','おばあさん','いもうと'],'Omasta perheestä käytetään lyhyitä muotoja: はは.'),Q('Miten sanot "Siellä on kissa"?','ねこが います。',['ねこが あります。','ねこを います。','ねこで います。'],'Eläville います.'),Q('Miten sanot "Pöydän päällä on kirja"?','つくえの うえに ほんが あります。',['つくえの うえに ほんが います。','つくえの うえを ほんが あります。','つくえの うえで ほんが あります。'],'Elottomalle あります, paikka に.'),Q('Mitä 父 tarkoittaa?','isä',['äiti','lapsi','veli'],'父 (chichi, fu) on isä.'),Q('Mitä 子 tarkoittaa?','lapsi',['äiti','isä','ystävä'],'子 (ko, shi) on lapsi.'),Q('Mitä おねえさん tarkoittaa?','isosisko (toisen)',['pikkusisko','äiti','täti'],'おねえさん on isosisko.'),Q('Mitä いもうと tarkoittaa?','pikkusisko',['isosisko','pikkuveli','tytär'],'いもうと on oma pikkusisko.')],
+listen:'Esittele perheesi ääneen: kuka kuuluu perheeseen ja mitä he tekevät.'},
+
+{n:13,title:'Arkitilanteet: kauppa, ravintola ja apu',goal:'Pelastavat fraasit ongelmatilanteisiin.',kanji:[],
+lesson:'<h4>Kauppa ja ravintola</h4>'+E('すみません。','Anteeksi / hei (kun kutsut palvelijaa)')+E('これを ください。','Antaisitteko tämän.')+E('これは いくらですか。','Paljonko tämä maksaa?')+E('せんえんです。','Se on 1000 jeniä.')+E('おねがいします。','Kiitos (kun pyydät jotain).')+'<h4>Jos et ymmärrä</h4>'+E('わかりません。','En ymmärrä.')+E('もういちど おねがいします。','Sanoisitteko uudestaan.')+E('ゆっくり おねがいします。','Hitaammin, kiitos.')+E('えいごが わかりますか。','Ymmärrättekö englantia?')+'<h4>Kiitokset ja anteeksipyynnöt</h4>'+E('ありがとうございます。','Kiitos (kohtelias).')+E('どういたしまして。','Ole hyvä.')+E('ごめんなさい。','Pahoittelen.')+E('だいじょうぶです。','Kaikki hyvin / ei tarvitse.')+'<div class="note">Kun et ymmärrä, sano わかりません ja pyydä toistamaan. Se on täysin sopivaa, ja japanilaiset arvostavat yritystä. Epävarmuuden sietäminen kuuluu kurssin tavoitteisiin.</div>',
+cards:[C('すみません','Anteeksi / hei (huomion kiinnittäminen)'),C('これを ください','Antaisitteko tämän'),C('いくらですか','Paljonko se maksaa?'),C('わかりません','En ymmärrä'),C('もういちど おねがいします','Sanoisitteko uudestaan'),C('ゆっくり おねがいします','Hitaammin, kiitos'),C('どういたしまして','Ole hyvä (vastaus kiitokseen)'),C('だいじょうぶです','Kaikki hyvin / ei tarvitse')],
+quiz:[Q('Miten kysyt hintaa?','これは いくらですか。',['これは なんですか。','これは だれですか。','これは どこですか。'],'いくら = paljonko.'),Q('Miten pyydät jotain kaupassa?','これを ください。',['これは ください。','これが ください。','これの ください。'],'ください ottaa を-kohteen.'),Q('Miten sanot "En ymmärrä"?','わかりません。',['わかります。','しりません。','いきません。'],'わかりません = en ymmärrä.'),Q('Miten pyydät toistamaan?','もういちど おねがいします。',['もういちど ありがとう。','もう いいです。','おねがいしません。'],'もういちど = vielä kerran.'),Q('Mitä すみません voi tarkoittaa?','Anteeksi / huomion kiinnittäminen',['Hauska tutustua','Hyvää yötä','Kiitos ruoasta'],'すみません toimii sekä anteeksipyyntönä että palvelun kutsuna.'),Q('Mitä vastataan ありがとうございます?','どういたしまして。',['いただきます。','ただいま。','はじめまして。'],'どういたしまして = ole hyvä.'),Q('Mitä ゆっくり おねがいします tarkoittaa?','Hitaammin, kiitos.',['Nopeammin, kiitos.','Hiljaa, kiitos.','Uudestaan, kiitos.'],'ゆっくり = hitaasti.')],
+listen:'Harjoittele ääneen kauppadialogi: すみません → これを ください → いくらですか → ありがとうございます.'},
+
+{n:14,title:'Loppukoe ja jatko',goal:'Tarkista, mistä tunteja saa eniten hyötyä, ja suunnittele seuraavat viikot.',kanji:[],
+lesson:'<h4>Osaamislista</h4><ul><li>Osaan lukea hiraganan ja tunnistan katakanan.</li><li>Tunnistan noin 32 kanjia: päivät, numerot, 人, 学, 生, 先 ja muut.</li><li>Osaan -masu-muodon, mennyt aika mukaan lukien.</li><li>Osaan kuvailla asioita i- ja na-adjektiiveilla.</li><li>Osaan sanoa kellonajan ja kertoa perheestäni.</li><li>Osaan kysyä hintaa ja pyytää toistamaan.</li></ul><h4>Seuraavaksi</h4><ul><li>Pidä kertauskortit ajan tasalla vähintään 10 min päivässä.</li><li>Jatka kanjeja 3–5 uutta viikossa.</li><li>Aloita kevään kurssi 1. Kaikki tämä toimii kertauksena ja antaa etumatkaa.</li><li>Kerro ongelmakohdat, niin teen niistä jatko-ohjelman.</li></ul><div class="note">Loppukokeessa on 15 arvottua kysymystä päiviltä 1–13.</div>',
+cards:[C('おげんきですか','Mitä kuuluu?'),C('げんきです','Hyvää kuuluu')],
+quiz:[],pool:{days:[1,2,3,4,5,6,7,8,9,10,11,12,13],n:15},
+listen:'Pidä päivä vapaana uusilta asioilta: kuuntele alkeistason japania 15 min ja kerro, kuinka paljon ymmärsit.'}
+];
+
+const TABLES={
+'Partikkelit':{h:['Partikkeli','Tehtävä','Esimerkki'],r:[['は (wa)','aihe','わたしは がくせいです。'],['が','subjekti, すき-lauseissa','コーヒーが すきです。'],['を (o)','kohde','パンを たべます。'],['に','aika, määränpää, olinpaikka','7じに / がっこうに / つくえの うえに'],['で','paikka (tekeminen) tai väline','バスで / としょかんで'],['へ (e)','suunta','がっこうへ いきます。'],['の','omistus, määrite','わたしの ほん'],['と','kanssa','ともだちと'],['も','myös','わたしも'],['か','kysymys','がくせいですか。']]},
+'Verbi: -masu':{h:['','Myönteinen','Kielteinen'],r:[['Nykyaika','たべます','たべません'],['Mennyt','たべました','たべませんでした']]},
+'i-adjektiivi':{h:['','Myönteinen','Kielteinen'],r:[['Nykyaika','おいしいです','おいしくないです'],['Mennyt','おいしかったです','おいしくなかったです'],['いい','いいです','よくないです / よかったです']]},
+'na-adjektiivi ja substantiivi':{h:['','Myönteinen','Kielteinen'],r:[['Nykyaika','すきです','すきじゃありません'],['Mennyt','すきでした','すきじゃありませんでした'],['Ennen substantiivia','きれいな まち','']]},
+'Viikonpäivät':{h:['Kanji','Lukutapa','Suomeksi'],r:[['日曜日','にちようび','sunnuntai'],['月曜日','げつようび','maanantai'],['火曜日','かようび','tiistai'],['水曜日','すいようび','keskiviikko'],['木曜日','もくようび','torstai'],['金曜日','きんようび','perjantai'],['土曜日','どようび','lauantai']]},
+'Numerot':{h:['Luku','Kanji','Lukutapa'],r:[['1','一','いち'],['2','二','に'],['3','三','さん'],['4','四','し / よん'],['5','五','ご'],['6','六','ろく'],['7','七','しち / なな'],['8','八','はち'],['9','九','きゅう / く'],['10','十','じゅう']]},
+'Fraasiparit':{h:['Sanoja','Vastaus','Tilanne'],r:[['ただいま','おかえりなさい','kotiin tullessa'],['いってきます','いってらっしゃい','kotoa lähtiessä'],['いただきます','—','ennen ruokaa'],['ごちそうさまでした','—','ruoan jälkeen'],['ありがとうございます','どういたしまして','kiitos / ole hyvä']]}
+};
+
+/* ---------- kanji data ---------- */
+const KJ=(k,fi,on,kun,oe,ke,g)=>({k:k,fi:fi,on:on,kun:kun,oe:oe.split(';').filter(Boolean).map(s=>s.split('|')),ke:ke.split(';').filter(Boolean).map(s=>s.split('|')),g:g});
+const KG=[['all','Kaikki'],['aika','Aika'],['luku','Luvut'],['ihm','Ihmiset ja koulu'],['luo','Luonto'],['suu','Koko ja suunta'],['ver','Verbit'],['muu','Muut']];
+const KANJI=[
+KJ('日','päivä, aurinko','ニチ・ジツ','ひ・か','日曜日|にちようび|sunnuntai;毎日|まいにち|joka päivä','日|ひ|päivä, aurinko;三日|みっか|kolmas päivä, kolme päivää','aika'),
+KJ('月','kuu, kuukausi','ゲツ・ガツ','つき','月曜日|げつようび|maanantai;一月|いちがつ|tammikuu','月|つき|kuu','aika'),
+KJ('火','tuli','カ','ひ','火曜日|かようび|tiistai','火|ひ|tuli','aika'),
+KJ('水','vesi','スイ','みず','水曜日|すいようび|keskiviikko','水|みず|vesi','aika'),
+KJ('木','puu','モク・ボク','き・こ','木曜日|もくようび|torstai','木|き|puu','aika'),
+KJ('金','kulta, raha','キン・コン','かね','金曜日|きんようび|perjantai','お金|おかね|raha','aika'),
+KJ('土','maa','ド・ト','つち','土曜日|どようび|lauantai','土|つち|maa, multa','aika'),
+KJ('年','vuosi','ネン','とし','来年|らいねん|ensi vuonna','年|とし|vuosi, ikä','aika'),
+KJ('時','aika, tunti','ジ','とき','三時|さんじ|kello kolme;時間|じかん|aika, tunti','時々|ときどき|joskus;時|とき|aika, hetki','aika'),
+KJ('分','minuutti, ymmärtää','フン・プン・ブン','わ(かる)','五分|ごふん|viisi minuuttia','分かる|わかる|ymmärtää','aika'),
+KJ('今','nyt','コン・キン','いま','今月|こんげつ|tämä kuukausi','今|いま|nyt','aika'),
+KJ('午','keskipäivä','ゴ','—','午前|ごぜん|aamupäivä;午後|ごご|iltapäivä','','aika'),
+KJ('前','edessä, ennen','ゼン','まえ','午前|ごぜん|aamupäivä','名前|なまえ|nimi;前|まえ|edessä, ennen','aika'),
+KJ('後','takana, jälkeen','ゴ・コウ','あと・うし(ろ)','午後|ごご|iltapäivä','後ろ|うしろ|takana;後|あと|jälkeen','aika'),
+KJ('毎','joka','マイ','—','毎日|まいにち|joka päivä;毎朝|まいあさ|joka aamu','','aika'),
+KJ('半','puoli','ハン','なか(ば)','七時半|しちじはん|7:30;半分|はんぶん|puolikas','半ば|なかば|puolivälissä (harvinainen)','aika'),
+KJ('間','väli, aika','カン・ケン','あいだ・ま','時間|じかん|aika, tunti','間|あいだ|välissä','aika'),
+KJ('一','yksi','イチ・イツ','ひと(つ)','一月|いちがつ|tammikuu;一時|いちじ|kello yksi','一つ|ひとつ|yksi kappale;一人|ひとり|yksi ihminen','luku'),
+KJ('二','kaksi','ニ','ふた(つ)','二月|にがつ|helmikuu','二つ|ふたつ|kaksi kappaletta;二人|ふたり|kaksi ihmistä','luku'),
+KJ('三','kolme','サン','み(っつ)','三月|さんがつ|maaliskuu','三つ|みっつ|kolme kappaletta','luku'),
+KJ('四','neljä','シ','よ(っつ)・よん','四月|しがつ|huhtikuu','四つ|よっつ|neljä kappaletta','luku'),
+KJ('五','viisi','ゴ','いつ(つ)','五月|ごがつ|toukokuu','五つ|いつつ|viisi kappaletta','luku'),
+KJ('六','kuusi','ロク','む(っつ)','六月|ろくがつ|kesäkuu','六つ|むっつ|kuusi kappaletta','luku'),
+KJ('七','seitsemän','シチ','なな(つ)・なの(か)','七月|しちがつ|heinäkuu','七つ|ななつ|seitsemän kappaletta','luku'),
+KJ('八','kahdeksan','ハチ','や(っつ)','八月|はちがつ|elokuu','八つ|やっつ|kahdeksan kappaletta','luku'),
+KJ('九','yhdeksän','キュウ・ク','ここの(つ)','九月|くがつ|syyskuu','九つ|ここのつ|yhdeksän kappaletta','luku'),
+KJ('十','kymmenen','ジュウ・ジッ','とお','十月|じゅうがつ|lokakuu;十分|じゅっぷん|10 minuuttia','十|とお|kymmenen kappaletta','luku'),
+KJ('百','sata','ヒャク','—','三百|さんびゃく|300;百円|ひゃくえん|100 jeniä','','luku'),
+KJ('千','tuhat','セン','—','千円|せんえん|1000 jeniä;三千|さんぜん|3000','','luku'),
+KJ('万','kymmenentuhatta','マン・バン','—','一万円|いちまんえん|10 000 jeniä','','luku'),
+KJ('円','jeni, ympyrä','エン','—','百円|ひゃくえん|100 jeniä;円|えん|jeni','','luku'),
+KJ('人','ihminen','ジン・ニン','ひと','日本人|にほんじん|japanilainen;三人|さんにん|kolme ihmistä','人|ひと|ihminen','ihm'),
+KJ('男','mies','ダン・ナン','おとこ','男性|だんせい|mies','男|おとこ|mies;男の子|おとこのこ|poika','ihm'),
+KJ('女','nainen','ジョ・ニョ','おんな','女性|じょせい|nainen','女|おんな|nainen;女の子|おんなのこ|tyttö','ihm'),
+KJ('子','lapsi','シ・ス','こ','女子|じょし|tytöt, naispuoliset','子ども|こども|lapsi;子|こ|lapsi','ihm'),
+KJ('父','isä','フ','ちち','父母|ふぼ|vanhemmat','父|ちち|isä (oma)','ihm'),
+KJ('母','äiti','ボ','はは','母国語|ぼこくご|äidinkieli','母|はは|äiti (oma)','ihm'),
+KJ('友','ystävä','ユウ','とも','友人|ゆうじん|ystävä','友達|ともだち|ystävä','ihm'),
+KJ('先','edellinen, edellä','セン','さき','先生|せんせい|opettaja;先月|せんげつ|viime kuu','先|さき|edellä, kärki','ihm'),
+KJ('生','elämä, syntyä, raaka','セイ・ショウ','い(きる)・う(まれる)・なま','学生|がくせい|opiskelija','生まれる|うまれる|syntyä;生|なま|raaka','ihm'),
+KJ('学','opiskella','ガク','まな(ぶ)','大学|だいがく|yliopisto','学ぶ|まなぶ|oppia','ihm'),
+KJ('校','koulu','コウ','—','学校|がっこう|koulu;高校|こうこう|lukio','','ihm'),
+KJ('山','vuori','サン','やま','富士山|ふじさん|Fuji-vuori','山|やま|vuori','luo'),
+KJ('川','joki','セン','かわ','河川|かせん|joet (harvinainen)','川|かわ|joki;小川|おがわ|puro','luo'),
+KJ('雨','sade','ウ','あめ・あま','雨天|うてん|sateinen sää','雨|あめ|sade;大雨|おおあめ|rankkasade','luo'),
+KJ('天','taivas','テン','あま・あめ','天気|てんき|sää','天の川|あまのがわ|linnunrata','luo'),
+KJ('気','ilma, mieli, energia','キ・ケ','—','天気|てんき|sää;元気|げんき|pirteä, terve','','luo'),
+KJ('白','valkoinen','ハク・ビャク','しろ(い)','白鳥|はくちょう|joutsen','白い|しろい|valkoinen','luo'),
+KJ('大','suuri','ダイ・タイ','おお(きい)','大学|だいがく|yliopisto;大切|たいせつ|tärkeä','大きい|おおきい|iso','suu'),
+KJ('小','pieni','ショウ','ちい(さい)・こ・お','小学校|しょうがっこう|ala-aste','小さい|ちいさい|pieni','suu'),
+KJ('中','keskellä, sisällä','チュウ・ジュウ','なか','中国|ちゅうごく|Kiina;一日中|いちにちじゅう|koko päivän','中|なか|sisällä','suu'),
+KJ('外','ulko','ガイ・ゲ','そと・ほか','外国|がいこく|ulkomaat','外|そと|ulkona','suu'),
+KJ('上','päällä, ylös','ジョウ','うえ・あ(がる)','上手|じょうず|taitava','上|うえ|päällä, yllä','suu'),
+KJ('下','alla, alas','カ・ゲ','した・さ(がる)','地下|ちか|maanalainen','下|した|alla','suu'),
+KJ('左','vasen','サ','ひだり','左右|さゆう|vasen ja oikea','左|ひだり|vasen','suu'),
+KJ('右','oikea','ウ・ユウ','みぎ','右折|うせつ|oikealle kääntyminen','右|みぎ|oikea','suu'),
+KJ('北','pohjoinen','ホク','きた','北海道|ほっかいどう|Hokkaido','北|きた|pohjoinen','suu'),
+KJ('南','etelä','ナン','みなみ','南米|なんべい|Etelä-Amerikka','南|みなみ|etelä','suu'),
+KJ('東','itä','トウ','ひがし','東京|とうきょう|Tokio','東|ひがし|itä','suu'),
+KJ('西','länsi','セイ・サイ','にし','関西|かんさい|Kansai','西|にし|länsi','suu'),
+KJ('高','korkea, kallis','コウ','たか(い)','高校|こうこう|lukio','高い|たかい|korkea, kallis','suu'),
+KJ('長','pitkä','チョウ','なが(い)','校長|こうちょう|rehtori','長い|ながい|pitkä','suu'),
+KJ('新','uusi','シン','あたら(しい)','新聞|しんぶん|sanomalehti','新しい|あたらしい|uusi','suu'),
+KJ('行','mennä','コウ・ギョウ','い(く)・おこな(う)','旅行|りょこう|matka;銀行|ぎんこう|pankki','行く|いく|mennä','ver'),
+KJ('来','tulla','ライ','く(る)・き(ます)','来年|らいねん|ensi vuonna','来る|くる|tulla','ver'),
+KJ('出','mennä ulos, antaa','シュツ・スイ','で(る)・だ(す)','出発|しゅっぱつ|lähtö','出る|でる|mennä ulos;出す|だす|ottaa esiin, antaa','ver'),
+KJ('入','mennä sisään','ニュウ','い(る)・はい(る)','入学|にゅうがく|kouluun pääsy','入る|はいる|mennä sisään;入口|いりぐち|sisäänkäynti','ver'),
+KJ('見','katsoa, nähdä','ケン','み(る)','見学|けんがく|tutustumiskäynti','見る|みる|katsoa','ver'),
+KJ('聞','kuunnella, kuulla','ブン・モン','き(く)','新聞|しんぶん|sanomalehti','聞く|きく|kuunnella, kysyä','ver'),
+KJ('読','lukea','ドク・トク','よ(む)','読書|どくしょ|lukeminen','読む|よむ|lukea','ver'),
+KJ('書','kirjoittaa','ショ','か(く)','書道|しょどう|kalligrafia','書く|かく|kirjoittaa','ver'),
+KJ('食','syödä, ruoka','ショク・ジキ','た(べる)・く(う)','食事|しょくじ|ateria','食べる|たべる|syödä','ver'),
+KJ('話','puhua, puhe','ワ','はな(す)・はなし','電話|でんわ|puhelin','話す|はなす|puhua;話|はなし|tarina, puhe','ver'),
+KJ('休','levätä, loma','キュウ','やす(む)','休日|きゅうじつ|vapaapäivä','休む|やすむ|levätä, olla poissa;休み|やすみ|loma, tauko','ver'),
+KJ('本','kirja, alkuperä','ホン','もと','日本|にほん|Japani;本|ほん|kirja','山本|やまもと|Yamamoto (sukunimi)','muu'),
+KJ('国','maa, valtio','コク','くに','中国|ちゅうごく|Kiina','国|くに|maa, valtio','muu'),
+KJ('語','kieli','ゴ','かた(る)','日本語|にほんご|japanin kieli','語る|かたる|kertoa','muu'),
+KJ('車','auto, vaunu','シャ','くるま','電車|でんしゃ|juna','車|くるま|auto','muu'),
+KJ('電','sähkö','デン','—','電車|でんしゃ|juna;電話|でんわ|puhelin','','muu'),
+KJ('名','nimi','メイ・ミョウ','な','有名|ゆうめい|kuuluisa','名前|なまえ|nimi','muu'),
+KJ('何','mikä, mitä','カ','なに・なん','','何|なに|mitä;何時|なんじ|mikä kello','muu')
+];
+
+/* ---------- kanji mnemonics: kanji -> [parts, text] ---------- */
+const MN={
+'日':['','Kuva auringosta: ympyrästä tuli neliö, jonka sisällä on yksi viiva.'],
+'月':['','Kuun sirppi: kapea ja hieman kaareva, sisällä kaksi lyhyttä viivaa.'],
+'火':['','Nuotio: keskellä liekki ja kaksi kipinää sivuilla.'],
+'水':['','Virtaava vesi: keskellä virta ja roiskeet molemmin puolin.'],
+'木':['','Puu: runko, oksat ylhäällä ja juuret alhaalla.'],
+'金':['人 + 土','Katon alla maassa kimaltavat kultahiput: kulta ja raha.'],
+'土':['','Taimi (lyhyt viiva) kasvaa maasta (pitkä viiva).'],
+'時':['日 + 寺','Aurinko (日) ja temppeli (寺): temppelin kello kertoo ajan.'],
+'間':['門 + 日','Aurinko (日) paistaa portin (門) raosta: väli.'],
+'分':['八 + 刀','Veitsi (刀) jakaa kahtia (八): jakaa, minuutti, ymmärtää.'],
+'後':['彳 + 幺 + 夂','Vasemmalla 彳 (askel): pienet askeleet jäävät taakse.'],
+'毎':['人 + 母','Äiti (母) pitää huolen kaikesta joka päivä.'],
+'半':['','Kaksi pistettä ylhäällä ja viiva keskellä: jaettu keskeltä puoliksi.'],
+'十':['','Risti: kymmenen sormea ristissä.'],
+'百':['一 + 白','Yksi (一) ja valkoinen (白): sata.'],
+'男':['田 + 力','Pellolla (田) tekee töitä voimalla (力) mies.'],
+'女':['','Polvillaan istuva nainen, kädet ristissä edessä.'],
+'子':['','Pieni lapsi, jolla on iso pää ja kädet ojossa.'],
+'母':['女 + kaksi pistettä','Nainen (女), jonka rinnassa on kaksi pistettä: äiti imettää.'],
+'友':['ナ + 又','Kaksi kättä tarttuu toisiinsa: ystävät.'],
+'先':['','Alhaalla jalat (儿) astuvat edellä. 先生 on "aiemmin syntynyt", siis opettaja.'],
+'生':['','Taimi kasvaa maasta: elämä ja syntyminen. 先生 = opettaja, 学生 = opiskelija.'],
+'学':['冖 + 子','Katon (冖) alla lapsi (子) opiskelee.'],
+'校':['木 + 交','Puu (木) ja 交 (vaihtaa, risteyttää): koulussa vaihdetaan tietoa.'],
+'山':['','Kolme vuorenhuippua.'],
+'川':['','Kolme virtaavaa vesiviivaa: joki.'],
+'雨':['','Taivas, pilvi ja sadepisarat.'],
+'天':['一 + 大','Ihmisen (大) yläpuolella on taivas (一).'],
+'気':['气 + 米','Riisin (米) höyry nousee ilmaan: ilma ja mieli.'],
+'白':['','Aurinko (日) ja sen päällä pieni säde: kirkas, valkoinen.'],
+'大':['','Ihminen levittää kätensä leveälle: suuri.'],
+'小':['','Pystyviiva ja kaksi pistettä: pienet hiukkaset.'],
+'中':['口 + 丨','Viiva läpäisee laatikon keskeltä: keskellä, sisällä.'],
+'外':['夕 + 卜','Illalla (夕) mennään ulos.'],
+'上':['','Lyhyt viiva pitkän viivan päällä: ylhäällä.'],
+'下':['','Lyhyt viiva pitkän viivan alla: alhaalla.'],
+'左':['ナ + 工','Vasemmalla kädellä pidetään työkalua (工).'],
+'右':['ナ + 口','Oikealla kädellä viedään ruokaa suuhun (口).'],
+'北':['','Kaksi ihmistä selät vastakkain: pohjoisen kylmyys.'],
+'東':['日 + 木','Aurinko (日) nousee puun (木) takaa: itä.'],
+'高':['','Korkea torni, jossa on katto ja ovi.'],
+'長':['','Pitkätukkainen vanhus: pitkä.'],
+'新':['立 + 木 + 斤','Seisova (立) puu (木) ja kirves (斤): vastakaadettu, uusi.'],
+'行':['','Tienristeys: mennään yhtä teistä.'],
+'出':['山 + 山','Kaksi vuorta päällekkäin: ylitetään vuori ja tullaan ulos.'],
+'入':['','Nuoli, joka osoittaa sisään.'],
+'見':['目 + 儿','Silmä (目) ja jalat (儿): jalat kulkevat, silmä katsoo.'],
+'聞':['門 + 耳','Korva (耳) portin (門) takana: kuunnellaan oven takaa.'],
+'読':['言 + 売','Vasemmalla 言 (puhe): luetaan ääneen.'],
+'書':['聿 + 日','Siveltimellä (聿) kirjoitetaan päivän (日) tapahtumat.'],
+'食':['人 + 良','Katon alla ruokaa (良) kulhossa.'],
+'話':['言 + 舌','Puhe (言) ja kieli (舌): kielellä puhutaan.'],
+'休':['人 + 木','Ihminen (人) nojaa puuhun (木) ja lepää.'],
+'本':['木 + 一','Puun (木) juuressa viiva: alkuperä. Kirja on japaniksi "alkuperä".'],
+'国':['囗 + 玉','Kehys (囗) ja jalokivi (玉) sisällä: maa.'],
+'語':['言 + 吾','Vasemmalla 言 (puhe): kieli.'],
+'車':['','Auto ylhäältä katsottuna: akseli ja kaksi pyörää.'],
+'電':['雨 + 申','Sadepilvi (雨) ja salama: sähkö.'],
+'名':['夕 + 口','Pimeässä (夕) nimi huudetaan suulla (口).'],
+'何':['亻 + 可','Ihminen (亻) kysyy: mikä?']
+};
+/* groups of look-alike kanji; glyphs outside the 81-kanji list are shown dashed */
+const SIM=[
+{ks:['日','月','目'],tip:'日: leveä neliö, jonka sisällä on yksi viiva. 月: kapeampi, vasen reuna kaartuu ja sisällä on kaksi viivaa. 目 (silmä): korkea suorakulmio, kaikki reunat suorat ja kaksi viivaa sisällä.'},
+{ks:['人','入','八'],tip:'人: vasen viiva on pidempi ja oikea liittyy sen keskelle. 入: vasen viiva on lyhyt ja liittyy oikean pitkän viivan yläosaan. 八: kaksi erillistä viivaa, jotka eivät kosketa toisiaan.'},
+{ks:['木','本','水'],tip:'木: pysty- ja vaakaviiva sekä kaksi vinoa oksaa. 本: 木 ja alaviiva (juuri). 水: keskellä koukkuviiva ja sivuilla roiskeviivat. Lisäksi 末 (latva) on 木 ja pitkä yläviiva, 未 (ei vielä) on 木 ja lyhyt yläviiva.'},
+{ks:['土','士'],tip:'土: alempi viiva on pidempi (maa). 士 (soturi): ylempi viiva on pidempi.'},
+{ks:['山','川','出'],tip:'山: kolme huippua ja yhteinen pohja. 川: kolme pystyviivaa ilman pohjaa. 出: kaksi 山-muotoa päällekkäin.'},
+{ks:['左','右'],tip:'右: alla on 口 (suu), koska oikealla kädellä syödään. 左: alla on 工 (työkalu), koska vasemmalla pidetään työkalua.'},
+{ks:['上','下'],tip:'上: pitkä vaakaviiva on alhaalla ja lyhyt viiva sen päällä. 下: pitkä vaakaviiva on ylhäällä ja lyhyt viiva ja piste sen alla.'},
+{ks:['大','天','犬','太'],tip:'天: 大 ja viiva päällä. 犬 (koira): piste oikealla ylhäällä. 太 (paksu): piste alhaalla.'},
+{ks:['母','毎','女'],tip:'女: nainen. 母: 女 ja kaksi pistettä sisällä. 毎: 母 ja sen päällä lisäosa.'},
+{ks:['先','生'],tip:'生: alareunassa on pitkä vaakaviiva. 先: alareunassa on 儿 (kaksi jalkaa). Yhdessä 先生 on opettaja.'},
+{ks:['白','百','日'],tip:'白: 日 ja pieni viiva päällä. 百: 一 ja 白 yhdessä: sata.'},
+{ks:['時','間'],tip:'時: 日 on vasemmalla ja 寺 oikealla. 間: 日 on portin (門) sisällä.'},
+{ks:['聞','間'],tip:'Molemmissa on portti (門). 聞: portin sisällä korva (耳), kuuntelet. 間: portin sisällä aurinko (日), väli.'},
+{ks:['読','話','語'],tip:'Kaikissa on vasemmalla 言 (puhe). 読: oikealla 売. 話: oikealla 舌 (kieli). 語: oikealla 吾.'},
+{ks:['七','十'],tip:'十: symmetrinen risti. 七: vaakaviiva ja pystyviiva, joka taipuu lopussa oikealle.'},
+{ks:['休','体','本'],tip:'休 (lepo): 人 ja 木. 体 (keho): 人 ja 本. Katso oikeaa puolta.'}
+];
+
+/* ---------- state ---------- */
+const KEY='nihongo-polku-v1';
+const TODAY=(function(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)})();
+const INT=[0,1,2,4,8,16,32];
+function fresh(){return {v:1,upd:0,done:{},cards:{},studied:[],day:1}}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);if(s&&s.v===1)return s}}catch(e){}return fresh()}
+let S=load();
+let ref=null,dbReady=false,saveTimer=null;
+const ui={tab:'day',day:S.day||1,quiz:null,rev:null,resetAsk:false};
+
+function save(){
+  S.upd=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(ref&&dbReady){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{ref.set({json:JSON.stringify(S),upd:S.upd}).catch(()=>{})}catch(e){}},800)}
+}
+function studied(){if(S.studied.indexOf(TODAY)<0)S.studied.push(TODAY)}
+function dd(n){if(!S.done[n])S.done[n]={};return S.done[n]}
+function streak(){const set=new Set(S.studied);let d=set.has(TODAY)?TODAY:TODAY-1,c=0;while(set.has(d)){c++;d--}return c}
+function dayPct(n){const x=S.done[n]||{};return ((x.lesson?1:0)+(x.cards?1:0)+(x.quiz?1:0)+(x.listen?1:0))/4}
+function dayDone(n){const x=S.done[n]||{};return !!(x.lesson&&x.cards&&x.quiz)}
+function cid(n,i){return 'd'+n+'c'+i}
+function allCards(){const out=[];DAYS.forEach(d=>d.cards.forEach((c,i)=>out.push({id:cid(d.n,i),day:d.n,c:c})));return out}
+function dueCards(){return allCards().filter(x=>{const s=S.cards[x.id];return s&&s.due<=TODAY})}
+function newCards(n){return DAYS[n-1].cards.map((c,i)=>({id:cid(n,i),day:n,c:c})).filter(x=>!S.cards[x.id])}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- helpers ---------- */
+function h(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+/* ---------- render ---------- */
+const app=document.getElementById('app');
+function render(){
+  app.innerHTML='';
+  const kanjiSeen=allCards().filter(x=>x.c.k==='kanji'&&S.cards[x.id]).length;
+  const doneDays=DAYS.filter(d=>dayDone(d.n)).length;
+  app.appendChild(h('<div class="top"><div><h1>Nihongo-polku</h1><p>14 päivää alkeisiin, 30–45 min päivässä</p></div><div class="stats"><div class="stat"><b>'+streak()+'</b><span>päivää putkeen</span></div><div class="stat"><b>'+doneDays+'/14</b><span>päivää valmiina</span></div><div class="stat"><b>'+kanjiSeen+'</b><span>kanjia nähty</span></div></div></div>'));
+  const path=h('<div class="path" role="tablist" aria-label="Päivät"></div>');
+  DAYS.forEach(d=>{
+    const done=dayDone(d.n),part=!done&&dayPct(d.n)>0;
+    const b=h('<button class="stone'+(done?' done':part?' part':'')+(ui.day===d.n&&ui.tab==='day'?' sel':'')+'" aria-label="Päivä '+d.n+'">'+d.n+'</button>');
+    b.onclick=()=>{ui.day=d.n;S.day=d.n;ui.tab='day';ui.quiz=null;ui.rev=null;save();render();window.scrollTo(0,0)};
+    path.appendChild(b);
+  });
+  app.appendChild(path);
+  const tabs=h('<div class="tabs" role="tablist"></div>');
+  [['day','Päivä'],['kanji','Kanjit'],['review','Kertauskortit'],['ref','Taulukot'],['prog','Edistyminen']].forEach(t=>{
+    const b=h('<button class="tab" role="tab" aria-selected="'+(ui.tab===t[0])+'">'+t[1]+(t[0]==='review'&&dueCards().length?' ('+dueCards().length+')':'')+'</button>');
+    b.onclick=()=>{ui.tab=t[0];ui.quiz=null;ui.rev=null;render()};
+    tabs.appendChild(b);
+  });
+  app.appendChild(tabs);
+  if(ui.quiz)app.appendChild(viewQuiz());
+  else if(ui.rev)app.appendChild(viewRev());
+  else if(ui.tab==='day')app.appendChild(viewDay());
+  else if(ui.tab==='kanji')app.appendChild(viewKanji());
+  else if(ui.tab==='review')app.appendChild(viewReviewHome());
+  else if(ui.tab==='ref')app.appendChild(viewRef());
+  else app.appendChild(viewProg());
+}
+
+function viewDay(){
+  const d=DAYS[ui.day-1],x=S.done[d.n]||{};
+  const nc=newCards(d.n).length,due=dueCards().length;
+  const el=h('<div class="stack"></div>');
+  const head=h('<div class="panel stack"><div><div class="small">Päivä '+d.n+' / 14</div><h2>'+esc(d.title)+'</h2></div><p style="margin:0">'+esc(d.goal)+'</p><div class="meta"><span>noin 35 min</span><span>'+Math.round(dayPct(d.n)*4)+'/4 tehtävää</span></div><div class="bar"><i style="width:'+Math.round(dayPct(d.n)*100)+'%"></i></div></div>');
+  el.appendChild(head);
+
+  // 1 lesson
+  const t1=h('<div class="panel"><div class="task'+(x.lesson?' ok':'')+'"><div class="mark">'+(x.lesson?'✓':'1')+'</div><div class="body"><h3>Opi</h3><div class="small">Lue läpi ja sano esimerkit ääneen.</div><div class="lesson">'+d.lesson+'</div><div class="row" style="margin-top:12px"><button class="btn'+(x.lesson?' alt':'')+'" id="b-lesson">'+(x.lesson?'Merkitty luetuksi':'Merkitse luetuksi')+'</button></div></div></div></div>');
+  el.appendChild(t1);
+
+  // 2 cards
+  const kan=d.kanji.length?'<div class="chips" style="margin:8px 0 12px">'+d.kanji.map(k=>'<div class="kchip">'+k+'</div>').join('')+'</div>':'';
+  const t2=h('<div class="panel"><div class="task'+(x.cards?' ok':'')+'"><div class="mark">'+(x.cards?'✓':'2')+'</div><div class="body"><h3>Kortit</h3><div class="small">'+d.cards.length+' korttia tälle päivälle, '+nc+' vielä uutta.'+(due?' Lisäksi '+due+' kertauskorttia odottaa.':'')+'</div>'+kan+'<div class="row"><button class="btn" id="b-cards">'+(nc?'Opettele uudet kortit':due?'Kertaa erääntyneet':'Kortit kunnossa')+'</button></div></div></div></div>');
+  el.appendChild(t2);
+
+  // 3 quiz
+  const total=d.pool?d.pool.n+d.quiz.length:d.quiz.length;
+  const t3=h('<div class="panel"><div class="task'+(x.quiz?' ok':'')+'"><div class="mark">'+(x.quiz?'✓':'3')+'</div><div class="body"><h3>Harjoitus</h3><div class="small">'+total+' monivalintakysymystä.'+(x.quiz?' Paras tulos: '+x.quiz.s+'/'+x.quiz.t+'.':'')+'</div><div class="row" style="margin-top:10px"><button class="btn" id="b-quiz">'+(x.quiz?'Tee uudelleen':'Aloita harjoitus')+'</button></div></div></div></div>');
+  el.appendChild(t3);
+
+  // 4 listening
+  const t4=h('<div class="panel"><div class="task'+(x.listen?' ok':'')+'"><div class="mark">'+(x.listen?'✓':'4')+'</div><div class="body"><h3>Ääneen toisto ja kuuntelu</h3><p style="margin:4px 0 10px">'+esc(d.listen)+'</p><div class="row"><button class="btn'+(x.listen?' alt':'')+'" id="b-listen">'+(x.listen?'Tehty':'Merkitse tehdyksi')+'</button></div></div></div></div>');
+  el.appendChild(t4);
+
+  const nav=h('<div class="row" style="justify-content:space-between"></div>');
+  if(d.n>1){const p=h('<button class="btn quiet">← Päivä '+(d.n-1)+'</button>');p.onclick=()=>{ui.day=d.n-1;S.day=ui.day;save();render();window.scrollTo(0,0)};nav.appendChild(p)}else nav.appendChild(h('<span></span>'));
+  if(d.n<14){const n=h('<button class="btn quiet">Päivä '+(d.n+1)+' →</button>');n.onclick=()=>{ui.day=d.n+1;S.day=ui.day;save();render();window.scrollTo(0,0)};nav.appendChild(n)}
+  el.appendChild(nav);
+
+  setTimeout(()=>{
+    const q=s=>el.querySelector(s);
+    q('#b-lesson').onclick=()=>{dd(d.n).lesson=!dd(d.n).lesson;if(dd(d.n).lesson)studied();save();render()};
+    q('#b-listen').onclick=()=>{dd(d.n).listen=!dd(d.n).listen;if(dd(d.n).listen)studied();save();render()};
+    q('#b-cards').onclick=()=>startRev(d.n);
+    q('#b-quiz').onclick=()=>startQuiz(d.n);
+  },0);
+  return el;
+}
+
+/* ---------- quiz ---------- */
+function startQuiz(n){
+  const d=DAYS[n-1];let list=d.quiz.map(x=>Object.assign({},x));
+  if(d.pool){
+    const pool=[];d.pool.days.forEach(k=>DAYS[k-1].quiz.forEach(x=>pool.push(x)));
+    list=shuffle(pool).slice(0,d.pool.n).map(x=>Object.assign({},x)).concat(list);
+  }
+  list=shuffle(list).map(x=>Object.assign({},x,{opts:shuffle([x.a].concat(x.w))}));
+  ui.quiz={day:n,list:list,i:0,s:0,pick:null,miss:[]};
+  render();window.scrollTo(0,0);
+}
+function viewQuiz(){
+  const z=ui.quiz,el=h('<div class="panel"></div>');
+  if(z.i>=z.list.length){
+    const t=z.list.length,pct=Math.round(100*z.s/t);
+    const cur=z.custom?null:dd(z.day).quiz;
+    if(!z.saved){z.saved=true;if(!z.custom&&(!cur||z.s/t>=cur.s/cur.t))dd(z.day).quiz={s:z.s,t:t};studied();save()}
+    el.innerHTML='<div class="qhead"><span>'+(z.label||'Päivä '+z.day)+' · harjoitus valmis</span></div><div class="big" style="margin:10px 0">'+z.s+'/'+t+' <span class="small">('+pct+' %)</span></div><p>'+(pct>=80?'Hyvä tulos. Voit siirtyä eteenpäin.':pct>=60?'Kohtalainen. Katso virheet alta ja kertaa kortit.':'Kertaa päivän opetus ja kortit ja tee harjoitus uudelleen.')+'</p>';
+    if(z.miss.length){
+      el.appendChild(h('<h4>Kertaa nämä</h4>'));
+      z.miss.forEach(m=>{el.appendChild(h('<div class="ex"><span class="jp">'+esc(m.q)+'</span><span class="fi"><b>'+esc(m.a)+'</b><br>'+esc(m.e)+'</span></div>'))});
+    }
+    const r=h('<div class="row" style="margin-top:16px"><button class="btn" id="q-again">Tee uudelleen</button><button class="btn alt" id="q-back">Takaisin päivään</button></div>');
+    el.appendChild(r);
+    r.querySelector('#q-again').onclick=()=>{z.again?z.again():startQuiz(z.day)};
+    r.querySelector('#q-back').onclick=()=>{ui.quiz=null;render()};
+    return el;
+  }
+  const q=z.list[z.i];
+  el.innerHTML='<div class="qhead"><span>'+(z.label||'Päivä '+z.day)+' · kysymys '+(z.i+1)+'/'+z.list.length+'</span><span>'+z.s+' oikein</span></div><div class="qtext">'+esc(q.q)+'</div><div class="opts"></div>';
+  const box=el.querySelector('.opts');
+  q.opts.forEach(o=>{
+    const b=h('<button class="opt">'+esc(o)+'</button>');
+    if(z.pick!==null){b.disabled=true;if(o===q.a)b.classList.add('right');else if(o===z.pick)b.classList.add('wrong')}
+    b.onclick=()=>{
+      if(z.pick!==null)return;z.pick=o;
+      if(o===q.a)z.s++;else z.miss.push(q);
+      render();
+    };
+    box.appendChild(b);
+  });
+  if(z.pick!==null){
+    el.appendChild(h('<div class="expl"><b>'+(z.pick===q.a?'Oikein.':'Ei aivan.')+'</b> '+esc(q.e)+'</div>'));
+    const nx=h('<div class="row" style="margin-top:14px"><button class="btn">'+(z.i+1>=z.list.length?'Tulokset':'Seuraava')+'</button></div>');
+    nx.firstChild.onclick=()=>{z.i++;z.pick=null;render()};
+    el.appendChild(nx);
+  }
+  return el;
+}
+
+/* ---------- review (spaced repetition) ---------- */
+function startRev(n){
+  let q=[];
+  if(n){q=newCards(n).concat(dueCards().filter(x=>x.day!==n))}
+  else q=dueCards();
+  q=shuffle(q);
+  if(!q.length){if(n){dd(n).cards=true;save()}render();return}
+  ui.rev={day:n||0,q:q,i:0,show:false,known:0,total:q.length};
+  render();window.scrollTo(0,0);
+}
+function viewRev(){
+  const r=ui.rev,el=h('<div class="panel"></div>');
+  if(r.i>=r.q.length){
+    if(r.day){dd(r.day).cards=true}studied();save();
+    el.innerHTML='<div class="qhead"><span>Kortit läpikäyty</span></div><div class="big" style="margin:10px 0">'+r.known+'/'+r.total+'</div><p>Muistit ensimmäisellä kerralla '+r.known+' korttia. Kortit palaavat sitä myöhemmin, mitä paremmin ne ovat hallussa.</p><div class="row"><button class="btn" id="r-back">Valmis</button></div>';
+    el.querySelector('#r-back').onclick=()=>{ui.rev=null;render()};
+    return el;
+  }
+  const x=r.q[r.i],c=x.c;
+  const front=c.k==='kanji'?'<div class="kanji">'+esc(c.f)+'</div>':'<div class="front">'+esc(c.f)+'</div>';
+  const parts=c.b.split(' · ');
+  const back=r.show?'<div class="back">'+parts.map(p=>'<span>'+esc(p)+'</span>').join('')+'</div>':'';
+  el.innerHTML='<div class="qhead"><span>'+(r.day?'Päivän '+r.day+' kortit':'Kertaus')+'</span><span>'+(r.i+1)+'/'+r.q.length+'</span></div><div class="card">'+front+back+'</div><div class="row" id="rb" style="justify-content:center"></div>';
+  const rb=el.querySelector('#rb');
+  if(!r.show){
+    const b=h('<button class="btn">Näytä vastaus</button>');b.onclick=()=>{r.show=true;render()};rb.appendChild(b);
+  }else{
+    const no=h('<button class="btn alt">En muistanut</button>'),yes=h('<button class="btn">Muistin</button>');
+    no.onclick=()=>answer(false);yes.onclick=()=>answer(true);rb.appendChild(no);rb.appendChild(yes);
+  }
+  const stop=h('<div class="row" style="justify-content:center;margin-top:12px"><button class="btn quiet">Lopeta</button></div>');
+  stop.firstChild.onclick=()=>{studied();save();ui.rev=null;render()};
+  el.appendChild(stop);
+  return el;
+}
+function answer(ok){
+  const r=ui.rev,x=r.q[r.i];
+  const s=S.cards[x.id]||{box:0,due:TODAY};
+  if(ok){
+    if(!x.retry)r.known++;
+    s.box=Math.min(s.box+1,6);s.due=TODAY+INT[s.box];
+  }else{
+    s.box=1;s.due=TODAY+1;
+    r.q.push(Object.assign({},x,{retry:true}));
+  }
+  S.cards[x.id]=s;studied();save();
+  r.i++;r.show=false;render();
+}
+document.addEventListener('keydown',e=>{
+  const r=ui.rev;if(!r||r.i>=r.q.length)return;
+  if(e.key===' '||e.key==='Enter'){if(!r.show){e.preventDefault();r.show=true;render()}}
+  else if(r.show&&e.key==='ArrowRight')answer(true);
+  else if(r.show&&e.key==='ArrowLeft')answer(false);
+});
+
+function viewReviewHome(){
+  const due=dueCards().length,seen=Object.keys(S.cards).length,tot=allCards().length;
+  const el=h('<div class="panel stack"><h2>Kertauskortit</h2><p style="margin:0">Kortit palaavat sitä harvemmin, mitä paremmin muistat ne. Uudet kortit lisätään päivänäkymän tehtävästä 2.</p></div>');
+  const counts=[0,0,0,0,0,0,0];Object.values(S.cards).forEach(c=>counts[c.box]++);
+  const mx=Math.max(1,Math.max.apply(null,counts));
+  el.appendChild(h('<div><div class="boxes">'+counts.slice(1).map((n,i)=>'<div style="height:'+Math.max(6,Math.round(70*n/mx))+'px">'+n+'</div>').join('')+'</div><div class="small" style="display:flex;justify-content:space-between;margin-top:4px"><span>uusi</span><span>hallussa</span></div></div>'));
+  el.appendChild(h('<div class="meta"><span>'+due+' erääntynyttä</span><span>'+seen+' / '+tot+' korttia aloitettu</span></div>'));
+  const b=h('<div class="row"><button class="btn"'+(due?'':' disabled')+'>'+(due?'Aloita kertaus':'Ei erääntyneitä kortteja')+'</button></div>');
+  if(due)b.firstChild.onclick=()=>startRev(0);
+  el.appendChild(b);
+  return el;
+}
+
+/* ---------- kanji tab ---------- */
+const kui={g:'all',q:'',sel:null,hide:false};
+function kStore(){return S.kn||(S.kn={})}
+function kList(){
+  const q=kui.q.trim().toLowerCase(),kn=kStore();
+  return KANJI.filter(x=>{
+    if(kui.g!=='all'&&x.g!==kui.g)return false;
+    if(kui.hide&&kn[x.k])return false;
+    if(!q)return true;
+    const hay=(x.k+' '+x.fi+' '+x.on+' '+x.kun+' '+x.oe.concat(x.ke).map(e=>e.join(' ')).join(' ')+' '+(MN[x.k]?MN[x.k][0]+' '+MN[x.k][1]:'')).toLowerCase();
+    return hay.indexOf(q)>=0;
+  });
+}
+function exRows(arr){
+  if(!arr.length)return '<div class="small" style="padding:7px 0">Ei yleistä esimerkkiä N5-tasolla.</div>';
+  return arr.map(a=>'<div class="ex"><span class="jp">'+esc(a[0])+' <span class="small">'+esc(a[1])+'</span></span><span class="fi">'+esc(a[2])+'</span></div>').join('');
+}
+function simBox(g,cur){
+  const box=h('<div class="note">'+(cur?'<h4 style="margin:0 0 6px">Älä sekoita</h4>':'')+'<div class="glyphs"></div><div class="tip" style="margin-top:8px"></div></div>');
+  const gl=box.querySelector('.glyphs');
+  let off=false;
+  g.ks.forEach(k=>{
+    const inList=KANJI.some(y=>y.k===k);
+    if(!inList)off=true;
+    if(inList&&k!==cur){
+      const b=h('<button class="glyph" aria-label="Avaa kanji '+k+'">'+k+'</button>');
+      b.onclick=()=>{kui.sel=k;render();const d=document.getElementById('kdetail');if(d)d.scrollIntoView({block:'start'})};
+      gl.appendChild(b);
+    }else gl.appendChild(h('<span class="glyph'+(inList?'':' off')+'">'+k+'</span>'));
+  });
+  box.querySelector('.tip').textContent=g.tip+(off?' Katkoviivalla merkityt kanjit eivät kuulu tämän välilehden listaan.':'');
+  return box;
+}
+function fillGrid(grid){
+  const list=kList(),kn=kStore();
+  grid.innerHTML='';
+  if(!list.length){grid.appendChild(h('<p class="small" style="grid-column:1/-1">Ei osumia. Kokeile toista hakua tai ryhmää.</p>'));return}
+  list.forEach(x=>{
+    const b=h('<button class="ktile'+(kn[x.k]?' known':'')+(kui.sel===x.k?' sel':'')+'"><b>'+x.k+'</b><span>'+esc(x.fi)+'</span></button>');
+    b.onclick=()=>{kui.sel=x.k;render();const d=document.getElementById('kdetail');if(d)d.scrollIntoView({block:'start'})};
+    grid.appendChild(b);
+  });
+}
+function kDetail(){
+  const x=KANJI.find(y=>y.k===kui.sel);if(!x)return null;
+  const kn=kStore(),list=kList(),i=list.findIndex(y=>y.k===x.k);
+  const el=h('<div class="panel stack" id="kdetail"></div>');
+  el.innerHTML='<div class="row" style="align-items:flex-start;gap:18px;flex-wrap:nowrap"><div class="kbig">'+x.k+'</div><div style="min-width:0"><h2>'+esc(x.fi)+'</h2>'+(kn[x.k]?'<div class="small">Merkitty osatuksi</div>':'')+'</div></div><div class="kread"><div><h4 style="margin-top:0">On-lukutapa</h4><div class="rd">'+esc(x.on)+'</div>'+exRows(x.oe)+'</div><div><h4 style="margin-top:0">Kun-lukutapa</h4><div class="rd">'+esc(x.kun)+'</div>'+exRows(x.ke)+'</div></div>';
+  const row=h('<div class="row"></div>');
+  const mn=MN[x.k];
+  if(mn)el.appendChild(h('<div class="note"><h4 style="margin:0 0 4px">Muistisääntö</h4>'+(mn[0]?'<div class="parts">'+esc(mn[0])+'</div>':'')+'<div>'+esc(mn[1])+'</div></div>'));
+  SIM.filter(g=>g.ks.indexOf(x.k)>=0).forEach(g=>el.appendChild(simBox(g,x.k)));
+  const kb=h('<button class="btn'+(kn[x.k]?' alt':'')+'">'+(kn[x.k]?'Osaan (peru)':'Merkitse osatuksi')+'</button>');
+  kb.onclick=()=>{if(kn[x.k])delete kn[x.k];else{kn[x.k]=1;studied()}save();render()};
+  row.appendChild(kb);
+  if(i>0){const p=h('<button class="btn quiet">← Edellinen</button>');p.onclick=()=>{kui.sel=list[i-1].k;render()};row.appendChild(p)}
+  if(i>=0&&i<list.length-1){const n=h('<button class="btn quiet">Seuraava →</button>');n.onclick=()=>{kui.sel=list[i+1].k;render()};row.appendChild(n)}
+  row.appendChild(h('<a class="btn quiet" target="_blank" rel="noopener" href="https://jisho.org/search/'+encodeURIComponent(x.k+' #kanji')+'">Piirtojärjestys (Jisho)</a>'));
+  const cl=h('<button class="btn quiet">Sulje</button>');cl.onclick=()=>{kui.sel=null;render()};row.appendChild(cl);
+  el.appendChild(row);
+  return el;
+}
+function startKanjiQuiz(){
+  const seen={},uniq=[];
+  KANJI.forEach(x=>x.oe.concat(x.ke).forEach(e=>{if(!seen[e[0]]){seen[e[0]]=1;uniq.push({w:e[0],r:e[1],f:e[2]})}}));
+  const list=shuffle(uniq).slice(0,10).map(p=>{
+    let pool=uniq.filter(o=>o.r!==p.r&&Math.abs(o.r.length-p.r.length)<=1);
+    if(pool.length<6)pool=uniq.filter(o=>o.r!==p.r);
+    const wrong=[];shuffle(pool).forEach(o=>{if(wrong.length<3&&wrong.indexOf(o.r)<0)wrong.push(o.r)});
+    return {q:'Miten luetaan '+p.w+'?',a:p.r,w:wrong,e:p.w+' ('+p.r+') = '+p.f+'.',opts:shuffle([p.r].concat(wrong))};
+  });
+  ui.quiz={day:0,label:'Kanjien lukutesti',custom:true,again:startKanjiQuiz,list:list,i:0,s:0,pick:null,miss:[]};
+  render();window.scrollTo(0,0);
+}
+function viewKanji(){
+  const kn=kStore(),nK=KANJI.filter(x=>kn[x.k]).length;
+  const el=h('<div class="stack"></div>');
+  el.appendChild(h('<div class="panel stack"><div><h2>N5-kanjit</h2><p class="small" style="margin:4px 0 0">On-lukutapa (kiinalaisperäinen) esiintyy yleensä yhdyssanoissa, kun-lukutapa (japanilainen) yksittäisissä sanoissa sekä verbeissä ja adjektiiveissa. Suluissa oleva osa on taivutettava pääte. JLPT ei julkaise virallista kanjilistaa, joten tämä on tavallinen N5-tason joukko ('+KANJI.length+' kanjia). Tarkista oman kurssisi lista.</p></div><div><h4 style="margin-top:0">Välilehdellä voit</h4><ul class="how"><li>hakea kanjia merkin, merkityksen, lukutavan, esimerkkisanan tai muistisäännön perusteella</li><li>suodattaa kanjit ryhmän mukaan (aika, luvut, ihmiset ja koulu, luonto, koko ja suunta, verbit, muut)</li><li>avata kanjin ja nähdä sen on- ja kun-lukutavat esimerkkisanoineen</li><li>lukea muistisäännön ja nähdä, mistä osista kanji koostuu</li><li>nähdä, mistä samannäköisistä kanjeista sitä ei pidä sekoittaa</li><li>merkitä kanjin osatuksi ja piilottaa osatut listasta</li><li>tehdä lukutestin (10 kysymystä)</li><li>avata kanjin piirtojärjestyksen Jishossa</li></ul></div><div class="meta"><span>'+nK+' / '+KANJI.length+' merkitty osatuksi</span></div><div class="bar"><i style="width:'+Math.round(100*nK/KANJI.length)+'%"></i></div></div>'));
+  const det=kDetail();if(det)el.appendChild(det);
+  const sd=h('<details class="panel"><summary>Sekaantuvat kanjit ('+SIM.length+' ryhmää)</summary><div class="stack" style="margin-top:12px"></div></details>');
+  SIM.forEach(g=>sd.querySelector('.stack').appendChild(simBox(g,null)));
+  el.appendChild(sd);
+  const ctl=h('<div class="panel stack"><input type="search" id="k-q" placeholder="Hae kanjia, merkitystä tai lukutapaa" aria-label="Hae kanjia"><div class="fchips" id="k-g"></div><label class="row small" for="k-h"><input type="checkbox" id="k-h"> Piilota osatut</label><div class="row"><button class="btn" id="k-quiz">Lukutesti (10 kysymystä)</button></div><div class="kgrid" id="k-grid"></div></div>');
+  const inp=ctl.querySelector('#k-q'),chips=ctl.querySelector('#k-g'),hide=ctl.querySelector('#k-h'),grid=ctl.querySelector('#k-grid');
+  inp.value=kui.q;hide.checked=kui.hide;
+  KG.forEach(g=>{const b=h('<button class="fchip" aria-pressed="'+(kui.g===g[0])+'">'+g[1]+'</button>');b.onclick=()=>{kui.g=g[0];render()};chips.appendChild(b)});
+  inp.addEventListener('input',()=>{kui.q=inp.value;fillGrid(grid)});
+  hide.addEventListener('change',()=>{kui.hide=hide.checked;render()});
+  ctl.querySelector('#k-quiz').onclick=startKanjiQuiz;
+  fillGrid(grid);
+  el.appendChild(ctl);
+  return el;
+}
+
+/* ---------- tables ---------- */
+function viewRef(){
+  const el=h('<div class="stack"></div>');
+  Object.keys(TABLES).forEach(k=>{
+    const t=TABLES[k];
+    el.appendChild(h('<div class="panel"><h2 style="margin-bottom:10px">'+esc(k)+'</h2><div class="tbl"><table><tr>'+t.h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+t.r.map(r=>'<tr>'+r.map((c,i)=>'<td'+(/[぀-ヿ一-鿿]/.test(c)?' class="jp"':'')+'>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></div></div>'));
+  });
+  return el;
+}
+
+/* ---------- progress ---------- */
+function viewProg(){
+  const el=h('<div class="panel stack"><h2>Edistyminen</h2></div>');
+  const sc=h('<div class="score-list"></div>');
+  DAYS.forEach(d=>{const x=S.done[d.n]||{};sc.appendChild(h('<div class="score"><span class="small">Päivä '+d.n+'</span><b>'+(x.quiz?x.quiz.s+'/'+x.quiz.t:'—')+'</b><span class="small">'+Math.round(dayPct(d.n)*4)+'/4 tehtävää</span></div>'))});
+  el.appendChild(h('<div><h4 style="margin-top:0">Harjoitusten parhaat tulokset</h4></div>'));el.lastChild.appendChild(sc);
+  el.appendChild(h('<p class="small" style="margin:0">Edistyminen tallentuu tähän selaimeen'+(dbReady?' ja sinun omaan tiliisi, joten se seuraa mukana laitteelta toiselle':'')+'.</p>'));
+  const rs=h('<div class="row"></div>');
+  if(!ui.resetAsk){const b=h('<button class="btn quiet">Nollaa edistyminen</button>');b.onclick=()=>{ui.resetAsk=true;render()};rs.appendChild(b)}
+  else{
+    rs.appendChild(h('<span>Poistetaanko kaikki edistyminen?</span>'));
+    const y=h('<button class="btn">Kyllä, nollaa</button>'),n=h('<button class="btn alt">Peruuta</button>');
+    y.onclick=()=>{S=fresh();save();ui.resetAsk=false;ui.day=1;render()};n.onclick=()=>{ui.resetAsk=false;render()};
+    rs.appendChild(y);rs.appendChild(n);
+  }
+  el.appendChild(rs);
+  return el;
+}
+
+render();
+
+/* optional account sync */
+(async function(){
+  try{
+    if(!window.claude||!window.claude.use)return;
+    const db=await window.claude.use('db'),user=await window.claude.use('user');
+    if(!db||!user)return;
+    const id=await user.id();
+    ref=db.doc('data/users/'+id+'/state');
+    const snap=await ref.get();
+    if(snap.exists){
+      const r=snap.data();
+      if(r&&r.json){
+        const remote=JSON.parse(r.json);
+        if(remote&&remote.v===1&&(remote.upd||0)>(S.upd||0)){S=remote;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!ui.quiz&&!ui.rev)render()}
+      }
+    }
+    dbReady=true;
+    if(!snap.exists&&S.upd>0){ref.set({json:JSON.stringify(S),upd:S.upd}).catch(()=>{})}
+  }catch(e){}
+})();
+})();
+</script>
+
+</body></html>
